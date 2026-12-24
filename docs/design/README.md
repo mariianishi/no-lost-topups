@@ -37,7 +37,7 @@ Narrower widths:
 Each section has a tinted header with an icon and a short subtitle.
 
 ## Behavior shown in the design
-- Add money: amount field in USD, an Add money button, and under it the latest top-up with its status badge and a message such as "Waiting for the payment operator". Before any top-up it says "No top-ups yet". An amount of zero or less shows "Enter an amount greater than $0.00".
+- Add money: amount field in USD, an Add money button (it reads "Adding..." and is disabled while its request is in flight), and under it the latest top-up with its status badge and a message such as "Waiting for the payment operator". Before any top-up it says "No top-ups yet". An amount of zero or less shows "Enter an amount greater than $0.00".
 - Shop: three item cards (Headphones $80.00, Keyboard $80.00, Phone case $30.00). One is selected, then Pay. The result appears next to Pay as a status badge and message. While paying, the button reads "Paying..." and Pay and the cards are disabled. Add money stays enabled.
 - History: rows with a type icon, time, name, optional Recovered badge, note, status badge, and the balance effect (+$50.00, -$80.00, or none). Notes show insufficient funds and amount_mismatch. A Load more button at the bottom, and "No older operations" when everything is loaded. Empty state: "No operations yet. Top up to get started."
 - Reconciliation: a Run reconciliation button, a switch "Run every 30 seconds" with an On or Off label, and a list of runs such as "Run at 12:03, 1 recovered: Top-up $50.00".

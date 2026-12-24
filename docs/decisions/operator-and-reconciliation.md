@@ -16,6 +16,26 @@ Decision: webhooks carry an HMAC-SHA256 signature over timestamp and body, using
 Why: the store must not trust unauthenticated calls that change balances.
 Rejected: unsigned webhooks.
 
+## 2026-12-24 Webhook retries by the mock operator
+Decision: if the store does not answer 2xx within 5 seconds, the operator retries up to 3 times, after 2, 10, and 30 seconds, and then gives up.
+All values are configurable.
+Each webhook has an event ID, the same on every retry.
+Why: the store saves the event first and answers fast, so retries are rare.
+Reconciliation is the safety net, and the demo should show it recovering, so retries stay short.
+Notes:
+- The dropped scenario loses all attempts, with no retries.
+- The delayed scenario sends the first attempt after the delay.
+- Retries apply when the store is down or errors.
+
+Rejected: retries over days like real operators (they would hide the need for reconciliation in the demo), no retries (every short outage would need reconciliation).
+
+## 2026-12-24 Create payment is idempotent by our top-up ID
+Decision: the store sends its top-up ID as the idempotency reference when it creates a payment at the operator, and retries on a timeout.
+The operator returns the same payment for the same reference.
+Why: after a timeout we do not know if the payment was created, and a retry must not create a second one.
+If the operator never received the request, reconciliation later marks the top-up pending with not_found.
+Rejected: no retry (a timeout would lose the top-up), retry without a reference (duplicate payments).
+
 ## Updated 2026-12-24: Source of truth and when operator data is accepted
 Decision: the operator is the source of truth for payment facts: whether a payment exists, its status, and the amount charged.
 The store is the source of truth for intent (what the buyer requested) and for the balance (the ledger).
@@ -41,7 +61,7 @@ Cases (W is a webhook, R is reconciliation):
 | Pending with a mismatch reason, and the operator's data now matches (W or R) | confirmed | cleared | yes |
 | Operator says failed, top-up is pending with a mismatch reason | failed | operator_declined | no |
 | R: operator has no record of our pending top-up | pending | not_found | no |
-| R: top-up is failed, operator says succeeded and matches | confirmed | cleared | yes |
+| R: top-up is failed (created in the last 24 hours), operator says succeeded and matches | confirmed | cleared | yes |
 | W: succeeded for a failed top-up | failed | unchanged | no |
 | Signed webhook is unreadable or has an unknown status | pending | unchanged | no |
 | R: operator unreachable, timeout, or 5xx | unchanged | unchanged | no |
@@ -52,6 +72,7 @@ Cases (W is a webhook, R is reconciliation):
 
 Notes on the cases:
 - A not_found top-up is checked again on every run and is credited once the operator knows the payment and the data matches.
+- Reconciliation re-checks a failed top-up only if it was created in the last 24 hours, so the set it checks stays bounded. After that, a failed top-up is final.
 - A webhook alone never upgrades a failed top-up. Only reconciliation does, which also corrects a wrong failed caused by a stale webhook.
 - If the operator is unreachable, the run fails, nothing changes, and the next run retries.
 - Every case that changes nothing, or leaves a top-up pending with a reason, writes a log line.

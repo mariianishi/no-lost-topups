@@ -54,7 +54,7 @@ The top-up stores a status_reason that says why it is failed or stuck: operator_
 History shows the reason on the row.
 A pending top-up can become confirmed or failed later, by a webhook or by reconciliation.
 A pending top-up with a reason is checked again on every reconciliation run, and becomes confirmed if the operator's data then matches the request.
-A failed top-up can still become confirmed if reconciliation finds that the operator says succeeded, and a confirmed top-up never changes.
+A failed top-up can still become confirmed if reconciliation finds that the operator says succeeded, within 24 hours of the top-up being created, and a confirmed top-up never changes.
 See operator-and-reconciliation.md.
 Why: enough to describe every outcome the task needs.
 A mismatch is not a decline, and the money may have been taken, so the top-up stays visible as pending with its reason and needs manual review.

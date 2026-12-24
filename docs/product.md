@@ -10,6 +10,7 @@ The service must detect and recover missed top-ups from the operator's own data.
 1. Top-up
    - Buyer enters an amount in USD and starts a payment.
    - Buyer sees the payment status.
+   - While the request is in flight the button reads "Adding...", and a repeated click does not create a second top-up.
 2. Webhook receiver
    - Receives signed operator notifications.
    - Reflects the result on the buyer's balance.

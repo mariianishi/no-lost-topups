@@ -7,10 +7,21 @@ Three parts:
 - Mock operator (Hono): separate service with its own state.
 
 Flows:
-1. Top-up: UI -> Store API creates a pending top-up -> operator creates a payment -> operator confirms it according to the panel scenario.
+1. Top-up: UI sends an idempotency key -> Store API creates a pending top-up -> operator creates a payment, with our top-up ID as the idempotent reference (a retry returns the same payment) -> operator sends the result according to the panel scenario.
 2. Webhook path: operator -> POST /webhooks -> signature check -> save the event -> 2xx -> processing step: one transaction (update top-up, credit ledger, mark event processed).
-3. Reconciliation path: button or timer (the timer can be switched off) -> Store API -> operator query endpoint -> credits confirmed operations missing from the ledger, marked as recovered.
-4. Order payment: UI -> Store API -> one transaction locks the buyer row, checks funds, inserts the order and a debit entry.
+   Processing starts right after the save.
+   Unprocessed events are also picked up at startup and by a short sweep, claimed with row locks, independent of the reconciliation switch.
+3. Reconciliation path: button or periodic job -> shared function -> operator query endpoint -> confirms, upgrades, or flags top-ups per the case table, and marks recovered credits.
+   The job runs every 30 seconds by default inside the API process, one run at a time through an advisory lock, and has an on/off switch in the UI.
+4. Order payment: UI sends an idempotency key -> Store API -> one transaction: find the key, lock the buyer row, check funds, insert the order (paid or rejected) and a debit entry.
+
+## Web app behavior
+- The Pay attempt (key and item) is saved in localStorage before sending, kept on a network error, dropped on a definitive answer, and re-sent after a reload.
+- The Add money attempt (key and amount) is handled the same way.
+- While paying, Pay and item selection are disabled, and Add money stays enabled.
+- While adding money, Add money shows "Adding..." and is disabled, and Pay is not affected.
+- The reconciliation switch is held in the API memory, and the UI reads and sets it.
+- History loads page by page.
 
 ## Technologies
 - TypeScript, Node.js
@@ -34,14 +45,15 @@ Flows:
 ## Data model
 - buyer: id
 - catalog_item: id, name, price_cents (seed data)
-- topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or empty), operator_operation_id (unique, set once the operator creates the payment), created_at
+- topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or empty), operator_operation_id (unique, set once the operator creates the payment), idempotency_key (unique), created_at
 - order: id, buyer_id, catalog_item_id, amount_cents, status (paid, rejected), idempotency_key (unique), created_at
 - ledger_entry: id, buyer_id, kind (topup, order_payment), amount_cents (signed), topup_id or order_id, source (webhook, reconciliation), reconciliation_run_id (for reconciliation entries), created_at
-- webhook_event: id, operator_operation_id, received_at, payload, processed_at (empty until processed)
+- webhook_event: id, event_id (unique), operator_operation_id, received_at, payload, processed_at (empty until processed)
 - reconciliation_run: id, trigger (manual, periodic), started_at, finished_at, recovered_count
 
 Balance = sum of ledger_entry.amount_cents for the buyer.
-Unique constraint: one ledger entry per operator_operation_id.
+Unique constraints: one ledger entry per topup_id and one per order_id, and topup.operator_operation_id is unique.
+So a top-up is credited once and an order is debited once.
 Rejected orders have no ledger entry.
 
 ## Trust rules
@@ -55,12 +67,15 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - A top-up is credited once, whatever the order of webhook, retry, and reconciliation.
 - Balance is never negative.
 - Order payment is atomic with the balance check.
-- A repeated idempotency key returns the existing order, and a key reused with a different item is rejected.
+- A status change and its ledger entry are written in one transaction, on every path.
+- An unknown result is pending, only an explicit operator decline makes a top-up failed, and a confirmed top-up never changes.
+- A repeated idempotency key returns the existing order or top-up, and a key reused with a different item or amount is rejected.
 
 ## Mock operator interface
-- Create payment
+- Create payment (amount in USD, idempotent by our top-up ID as the reference)
 - Get or list payments (used by reconciliation)
-- Send signed webhook to the store
+- Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
+- Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret
 - Panel controls: scenario for the next top-up (deliver, delay, drop, fail) and delay length
 
 ## Testing
@@ -71,7 +86,14 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - Restart: an event saved but not processed is processed after the restart, and credited once.
 - Atomicity: if processing fails midway, neither the status nor the ledger changed.
 - Unknown result: an unreadable webhook or an unreachable operator leaves the top-up pending.
-- Idempotency: same Pay key sent twice creates one order.
+- Idempotency: same Pay key sent twice creates one order, and the same key with a different item is rejected.
+- Add money key: the same key sent twice creates one top-up, and the same key with a different amount is rejected.
+- Create payment retry: a retried create call produces one operator payment.
+- Webhook retry: a retry that arrives after the first was saved is stored once.
+- Upgrade: a failed top-up whose payment the operator later reports as succeeded becomes confirmed through reconciliation, never through a webhook alone.
+- Mismatch: a wrong amount or currency leaves the top-up pending with its reason, and it is credited once the operator's data matches.
+- Not found: a top-up the operator does not know stays pending with not_found.
+- Final state: a contradicting event never changes a confirmed top-up.
 
 ## Load
 High load handling is a final optimization phase, see decisions/testing-and-delivery.md.
@@ -93,7 +115,8 @@ The guardrails below are cheap habits for the first version, so that phase does 
      Either one would make a stored balance drift or force changes in many places.
    - A test checks that getBalance always equals the sum of the buyer's ledger entries.
 3. Indexes in the first schema
-   - unique operator_operation_id and idempotency_key
+   - unique operator_operation_id, event_id, and the idempotency keys of topup and order
+   - unique ledger_entry topup_id and order_id
    - ledger_entry (buyer_id)
    - topup (status), so reconciliation finds pending top-ups without scanning the table
    - history ordering (buyer_id, created_at)
@@ -101,7 +124,7 @@ The guardrails below are cheap habits for the first version, so that phase does 
    - GET /history returns a limited page and a cursor, never all rows.
    - The UI loads more on demand.
 5. Bounded reconciliation
-   - It checks pending top-ups, plus operator payments created since the last successful run, page by page.
+   - It checks pending top-ups, failed top-ups created in the last 24 hours, and operator payments created since the last successful run, page by page.
    - The mock operator's list endpoint supports a since filter, a limit, and a cursor from the start.
 6. Timeouts
    - Lock timeout and statement timeout are set, so a stuck payment makes others fail fast instead of piling up.
