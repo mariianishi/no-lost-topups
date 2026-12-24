@@ -1,0 +1,64 @@
+# Product decisions
+
+## 2026-12-23 Single demo buyer
+Decision: one hardcoded buyer in the UI, no login.
+Why: the task does not require several buyers, and login and sessions would add scope with no effect on the behavior being demonstrated.
+Notes:
+- The data model keeps buyer_id.
+- One automated test with two buyers proves balances and history are isolated.
+
+Rejected: multiple buyers with login.
+
+## 2026-12-23 One-page shop
+Decision: the whole product is a single page: balance, top-up, shop, history, reconciliation, mock panel.
+Why: the demo shows the whole flow without navigation.
+Rejected: multiple screens.
+
+## 2026-12-24 UI follows the design mockup
+Decision: the UI replicates the provided design (dark theme laptop layout, IBM Plex Sans, section colors, status badges), documented in docs/design/README.md.
+Why: the design already covers every section and state of the page, so we build to it instead of designing again.
+Notes:
+- The exported mockup is a reference only. We take its values (colors, sizes, spacing) and build Vue components.
+- Four differences from product.md are listed in docs/design/README.md and still need a decision.
+
+Rejected: reusing the exported markup (it runs on the design tool's own component runtime, not on Vue), designing the UI from scratch.
+
+## 2026-12-24 Add money stays enabled while paying
+Decision: the Add money button is not blocked while a payment is in progress.
+Why: a credit can only increase the balance, so it cannot break the funds check of a running payment.
+Blocking it would only slow the buyer down.
+Rejected: disabling the whole page during a payment.
+
+## 2026-12-23 Fixed catalog, repeatable orders
+Decision: three fixed items (Headphones $80, Keyboard $80, Phone case $30), and each payment creates a new order.
+Why: the buyer can repeat the demo indefinitely with no reset, and the two $80 items support the concurrency check.
+Rejected: one-time seeded orders (they run out), buyer-created items (not required), a demo reset feature (unneeded when items never run out).
+
+## 2026-12-23 Order statuses: paid, rejected
+Decision: an order is created at payment and ends as paid or rejected, and all orders, including rejected, stay in history.
+Why: payment from balance is one transaction that resolves immediately, so a pending state would never be visible.
+History must show every operation and its effect.
+Rejected: a pending order status, recording only successful orders.
+
+## Updated 2026-12-24: Top-up statuses: pending, confirmed, failed
+Decision: three statuses only.
+Meaning:
+- pending: we cannot settle the top-up yet. No result is known (the webhook did not arrive or the connection was lost), the operator has no record of it, or a result arrived that we cannot accept (the amount or currency does not match the request).
+- confirmed: the operator confirmed the payment and the balance was credited.
+- failed: the payment operator explicitly refused to process the payment. Nothing was credited.
+
+An unknown result is always pending, never failed.
+Failed is set only when the operator explicitly reports a decline.
+A missing webhook, a lost connection, an unreachable operator, an unreadable payload, a payment the operator does not know, or an amount or currency that does not match all leave the top-up pending.
+The top-up stores a status_reason that says why it is failed or stuck: operator_declined (failed), or amount_mismatch, currency_mismatch, or not_found (pending).
+History shows the reason on the row.
+A pending top-up can become confirmed or failed later, by a webhook or by reconciliation.
+A pending top-up with a reason is checked again on every reconciliation run, and becomes confirmed if the operator's data then matches the request.
+A failed top-up can still become confirmed if reconciliation finds that the operator says succeeded, and a confirmed top-up never changes.
+See operator-and-reconciliation.md.
+Why: enough to describe every outcome the task needs.
+A mismatch is not a decline, and the money may have been taken, so the top-up stays visible as pending with its reason and needs manual review.
+A not_found top-up is also kept pending, because without an expired status there is no safe way to close it.
+No review screen or review action is built, because admin screens and resolution actions are out of scope.
+The reason shown in history and the log line are how a person finds these top-ups.
+Rejected: cancelled and expired (not required), failed for an amount mismatch (the operator did not decline, and the money may have been taken), a separate status for amount mismatch (the reason field already says why).
