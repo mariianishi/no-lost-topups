@@ -8,12 +8,13 @@ Three parts:
 
 Flows:
 1. Top-up: UI sends an idempotency key -> Store API creates a pending top-up -> operator creates a payment, with our top-up ID as the idempotent reference (a retry returns the same payment) -> operator sends the result according to the panel scenario.
-2. Webhook path: operator -> POST /webhooks -> signature check -> save the event -> 2xx -> processing step: one transaction (update top-up, credit ledger, mark event processed).
+2. Webhook path: operator -> POST /webhooks -> signature and timestamp check -> save the event -> 2xx -> processing step: one transaction (update top-up, credit ledger, mark event processed).
    Processing starts right after the save.
    Unprocessed events are also picked up at startup and by a short sweep, claimed with row locks, independent of the reconciliation switch.
+   A failed processing step is retried with backoff and stops after 5 attempts, and an unreadable event is not retried, see decisions/data-integrity.md.
 3. Reconciliation path: button or periodic job -> shared function -> operator query endpoint -> confirms, upgrades, or flags top-ups per the case table, and marks recovered credits.
    The job runs every 30 seconds by default inside the API process, one run at a time through an advisory lock, and has an on/off switch in the UI.
-4. Order payment: UI sends an idempotency key -> Store API -> one transaction: find the key, lock the buyer row, check funds, insert the order (paid or rejected) and a debit entry.
+4. Order payment: UI sends an idempotency key -> Store API -> one transaction: find the key, lock the buyer row, check funds, then insert the order as paid together with a debit entry (a negative ledger entry), or as rejected with no debit entry.
 
 ## Web app behavior
 - The Pay attempt (key and item) is saved in localStorage before sending, kept on a network error, dropped on a definitive answer, and re-sent after a reload.
@@ -29,18 +30,21 @@ Flows:
 - Postgres with postgres.js
 - Vue 3 with Vite
 - ArkType for validation
+- neverthrow for error handling: functions that can fail return a `Result` instead of throwing
+- winston for logging: JSON lines, with secrets and signatures never written
 - Docker Compose to run everything
 
 ## Repository structure
     docs/            product.md, architecture.md
     docs/decisions/  one file per category, start at README.md
     docs/design/     UI design reference: screenshot, exported mockup, README
+    docs/process/    how agents work: task list states, verification
     apps/web/        one-page UI
     apps/api/        store API
     apps/operator/   mock payment operator
     packages/shared/ shared types and schemas
     docker-compose.yml
-    package.json     npm workspaces
+    package.json, pnpm-workspace.yaml   pnpm workspaces
 
 ## Data model
 - buyer: id
@@ -48,13 +52,15 @@ Flows:
 - topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or empty), operator_operation_id (unique, set once the operator creates the payment), idempotency_key (unique), created_at
 - order: id, buyer_id, catalog_item_id, amount_cents, status (paid, rejected), idempotency_key (unique), created_at
 - ledger_entry: id, buyer_id, kind (topup, order_payment), amount_cents (signed), topup_id or order_id, source (webhook, reconciliation), reconciliation_run_id (for reconciliation entries), created_at
-- webhook_event: id, event_id (unique), operator_operation_id, received_at, payload, processed_at (empty until processed)
+- webhook_event: id, event_id (unique), operator_operation_id, received_at, payload, processing_state (pending, processed, invalid, stuck), attempts, last_error, next_attempt_at, processed_at (empty until processed)
 - reconciliation_run: id, trigger (manual, periodic), started_at, finished_at, recovered_count
 
 Balance = sum of ledger_entry.amount_cents for the buyer.
 Unique constraints: one ledger entry per topup_id and one per order_id, and topup.operator_operation_id is unique.
 So a top-up is credited once and an order is debited once.
 Rejected orders have no ledger entry.
+The ledger holds only money movements.
+A rejected order exists only in the order table, and History lists it from there with its status.
 
 ## Trust rules
 The webhook handler and reconciliation share one function that decides whether operator data is credited.
@@ -75,14 +81,21 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - Create payment (amount in USD, idempotent by our top-up ID as the reference)
 - Get or list payments (used by reconciliation)
 - Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
-- Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret
+- Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
 - Panel controls: scenario for the next top-up (deliver, delay, drop, fail) and delay length
 
 ## Testing
 - Concurrency: two simultaneous $80 payments on a $100 balance, one paid, one rejected.
 - Recovery: dropped webhook, reconcile, late webhook arrives, balance unchanged.
+- Headline check (race): a late webhook and a reconciliation run process the same top-up at the same moment, and it is credited once, over many repeated runs with random timing.
+- Duplicate webhook race: the same event ID arrives twice at the same moment, and it is stored once and credited once.
+- Button versus timer: a manual reconciliation and the periodic job start together, and one run happens with no double recovered count.
+- Stale failed webhook race: a failed webhook and a reconciliation that sees succeeded run together, and the top-up ends confirmed and credited once.
 - Isolation: two buyers, balances and history do not mix.
 - Signature: webhook with a bad signature is rejected.
+- Old webhook: a webhook with a timestamp older than the limit gets 401 and is not saved.
+- Broken event: an unreadable signed event becomes invalid at once and is not retried, an event that keeps failing becomes stuck after 5 attempts, and other events are still processed.
+- Log redaction: a log call that carries a secret, a signature, a password, and a connection string writes none of them.
 - Restart: an event saved but not processed is processed after the restart, and credited once.
 - Atomicity: if processing fails midway, neither the status nor the ledger changed.
 - Unknown result: an unreadable webhook or an unreachable operator leaves the top-up pending.
@@ -116,6 +129,7 @@ The guardrails below are cheap habits for the first version, so that phase does 
    - A test checks that getBalance always equals the sum of the buyer's ledger entries.
 3. Indexes in the first schema
    - unique operator_operation_id, event_id, and the idempotency keys of topup and order
+   - webhook_event (processing_state, next_attempt_at), so the sweep finds due events without scanning the table
    - unique ledger_entry topup_id and order_id
    - ledger_entry (buyer_id)
    - topup (status), so reconciliation finds pending top-ups without scanning the table
@@ -131,6 +145,7 @@ The guardrails below are cheap habits for the first version, so that phase does 
    - The connection pool has an explicit size.
 7. Logging with timings
    - Webhook handling, payment, and reconciliation log their duration and counts.
+   - Logs are JSON lines from one winston logger, and never contain a secret or a signature, see decisions/stack-and-tooling.md.
    - The optimization phase starts from these numbers.
 
 Known limit: the periodic job switch lives in memory, so with several API instances it only affects one.

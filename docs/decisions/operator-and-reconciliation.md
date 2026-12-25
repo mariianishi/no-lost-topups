@@ -11,10 +11,15 @@ Why:
 Trade-off: it is only as realistic as we make it, so we shape it like Stripe (payment object with status, signed webhooks) behind a small adapter interface.
 Rejected: Stripe test mode (losing a webhook is manual and hard to repeat, it needs keys and the Stripe CLI, tests depend on the network), Apple Pay or Google Pay test (device and domain setup, nothing gained for reconciliation).
 
-## 2026-12-23 Signed webhooks
+## Updated 2026-12-25: Signed webhooks with a time limit
 Decision: webhooks carry an HMAC-SHA256 signature over timestamp and body, using a shared secret.
-Why: the store must not trust unauthenticated calls that change balances.
-Rejected: unsigned webhooks.
+The timestamp is the moment the operator sends that attempt, so every retry and every delayed webhook is signed with a fresh timestamp.
+The store rejects a webhook whose timestamp is more than 5 minutes away from its own clock.
+The limit is configurable.
+A rejected webhook gets a 401, is not saved, and is logged with the reason and never the signature.
+Why: the store must not trust unauthenticated calls that change balances, and a captured request must not work forever.
+A webhook that is genuinely late is not blocked by this, because reconciliation recovers it from the operator's data.
+Rejected: unsigned webhooks, no time limit (a captured request could be replayed at any time).
 
 ## 2026-12-24 Webhook retries by the mock operator
 Decision: if the store does not answer 2xx within 5 seconds, the operator retries up to 3 times, after 2, 10, and 30 seconds, and then gives up.
@@ -44,7 +49,7 @@ Webhooks and reconciliation use one shared function, so both apply the same chec
 Only reconciliation looks payments up at the operator's query endpoint.
 
 A top-up is credited only if all of these hold:
-- The data is authentic: a valid webhook signature, or data fetched directly from the operator API.
+- The data is authentic: a valid webhook signature with a timestamp inside the limit, or data fetched directly from the operator API.
 - It matches a pending top-up of ours. The match uses our own top-up ID, sent to the operator as a reference, because a fast webhook can arrive before we save the operator's operation ID.
 - The operator status is succeeded.
 - The amount equals the requested amount and the currency is USD.
@@ -66,6 +71,7 @@ Cases (W is a webhook, R is reconciliation):
 | Signed webhook is unreadable or has an unknown status | pending | unchanged | no |
 | R: operator unreachable, timeout, or 5xx | unchanged | unchanged | no |
 | Invalid signature (401) | unchanged | unchanged | no |
+| Webhook timestamp older than the limit (401) | unchanged | unchanged | no |
 | Duplicate or late event for a finished top-up | unchanged | unchanged | no |
 | Operator says failed or not found for a confirmed top-up | confirmed | unchanged | no |
 | Event or operator payment with no top-up of ours | no top-up | none | no |

@@ -5,11 +5,50 @@ Decision: no UI for the $100 and two $80 scenario.
 Why: it is a correctness property, best verified repeatably in tests.
 Rejected: UI button.
 
-## 2026-12-23 High load is deferred to a final optimization phase
+## Updated 2026-12-25: High load is deferred to a final optimization phase
 Decision: build all features first, then measure and optimize for high load.
 Why: we get correct behavior first, and optimizing against measured numbers is better than guessing.
 Notes:
 - Correctness rules (single credit per operation, database locking, idempotency) are not deferred.
-- Load targets are not defined yet and must be set before the optimization phase.
+- The load targets are in "Load targets" below.
 
 Rejected: designing for load up front, which adds complexity before the product works.
+
+## 2026-12-25 Headline check: a late webhook races reconciliation
+Decision: the one check we show as proof is a race between a late webhook and reconciliation on the same top-up.
+The test:
+- A top-up is pending, and the operator reports it succeeded.
+- A signed webhook and a reconciliation run start at the same moment, released together from a barrier with random small delays.
+- It repeats 100 times, each time with a fresh top-up.
+- Each time: the top-up is confirmed, there is exactly one ledger entry for it, and the balance rose by the amount once.
+
+Why: a late or missed webhook meeting recovery is the realistic failure this service exists to handle.
+What the reviewer sees: one command in the README that runs the 100 repeats and prints a summary line with the number of runs and the number of double credits, which must be 0.
+It is run several times in a row to show it is stable.
+The test fails if the unique ledger entry per top-up, the row locking, or the shared decision function is missing.
+Repeating it shows the result holds every time, and not once by luck.
+Rejected: only the sequential case (recovery first, then the late webhook), because it does not exercise the race. It stays as a normal test.
+
+## 2026-12-25 Race checks for the webhook and reconciliation paths
+Decision: besides the headline check, three more race checks are normal tests in the suite, in the `integration` category.
+1. Duplicate webhook at once: the operator retries and the same event ID arrives twice at the same moment. It is stored once and credited once.
+2. Button versus timer: a manual reconciliation and the periodic job start together. The advisory lock makes one run, and the recovered count is not doubled.
+3. Failed webhook versus reconciliation: a stale failed webhook races a reconciliation that sees succeeded. The top-up ends confirmed and is credited once.
+
+Why: each is a realistic overlap of two paths that can change the same top-up, and each is guarded by a database constraint or lock that a test can break.
+Rejected: testing these paths only one after the other, because that does not exercise the race.
+
+## 2026-12-25 Load targets
+Decision: the load phase is done when these targets are met.
+They are measured on a laptop with Docker Compose, and every scenario also requires zero 5xx errors, zero double credits, and a balance that is never negative.
+The load tool is chosen by the load task.
+
+| Scenario | Target |
+| --- | --- |
+| Quiet at 1 webhook per second, then a burst of 200 per second for 10 seconds | Every webhook gets a 2xx within 200 ms at p95. All are credited exactly once. The unprocessed backlog drains within 5 seconds after the burst. |
+| 50 simultaneous Pay requests on one buyer with a $100 balance, for the $30 Phone case | Exactly 3 are paid and 47 are rejected. The balance is $10. p95 is under 300 ms. |
+| Reconciliation with 100,000 top-ups in the table and 100 pending | One run finishes in under 5 seconds and uses the `topup (status)` index. Payment p95 during the run stays under twice its idle p95. |
+| History page with 100,000 ledger entries | p95 under 100 ms per page. |
+
+Why: the task says the load is small at some moments and large at others, so the first scenario is a quiet period followed by a burst.
+The targets are for a demo on one machine, and are not a capacity promise.

@@ -12,7 +12,7 @@ Why: a late or duplicate webhook after recovery must not credit twice, and the d
 Both ledger columns are empty on the other kind of row, which a unique constraint allows.
 Rejected: application-level checks only, which race.
 
-## Updated 2026-12-24: Webhook is saved first, processed after
+## Updated 2026-12-25: Webhook is saved first, processed after
 Decision: the webhook handler verifies the signature, saves the raw event in webhook_event, commits, and answers 2xx.
 Processing (updating the top-up and crediting the ledger) happens afterwards, as a separate step.
 Why: saving one row is fast, so the operator gets its answer quickly and does not time out or retry while we do the heavier work.
@@ -23,8 +23,21 @@ Notes:
 - Events are claimed with row locks, so two API instances never process the same event.
 - A webhook that was never received is recovered by reconciliation.
 - Each webhook has an event ID, the same on every retry, and webhook_event.event_id is unique, so a retry that arrives after the first was saved is ignored at the save step.
+- Processing has its own retry policy, separate from the operator's delivery retries.
+  An event has a processing_state: pending, processed, invalid, or stuck.
+- A permanent failure is not retried.
+  This is a signed payload that does not match the schema, or has an unknown status.
+  The event becomes invalid at once, an error is logged with the event ID and the reason, and the top-up stays pending.
+- A transient failure is retried with backoff.
+  This is a database error or a lock timeout.
+  The event stores attempts, last_error, and next_attempt_at, the delays are 1, 5, 30, 120, and 600 seconds, and after 5 failed attempts the event becomes stuck and an error is logged.
+  The attempts and delays are configurable.
+- The sweep claims only pending events whose next_attempt_at has passed, so a broken event cannot be retried forever and cannot block the others.
+- Invalid and stuck events are not picked up again.
+  Reconciliation still recovers the top-up from the operator's data, so no money is lost.
+  A stuck event is put back in the queue by a fix (a migration), and never by editing the row by hand.
 
-Rejected: processing inside the request before answering (slower answers, and operator retries under load), answering 2xx before saving (a restart would lose the webhook).
+Rejected: processing inside the request before answering (slower answers, and operator retries under load), answering 2xx before saving (a restart would lose the webhook), unlimited retries (a broken event would loop forever and cost a database call on every sweep), dropping an event after one failure (a short database outage would lose the fast path).
 
 ## Updated 2026-12-24: Status change and ledger entry in one transaction
 Decision: whenever a top-up changes status, the status update and its ledger entry are written in one Postgres transaction.
@@ -58,3 +71,16 @@ Rejected: a new key on every click (two clicks would carry two keys and create t
 Decision: all amounts are integer cents in USD.
 Why: avoids floating point errors, and one currency is enough.
 Rejected: floats, multi-currency.
+
+## 2026-12-25 Agents read the database and never change it
+Decision: agents have read-only access to the database, and fix wrong data only through a fix.
+- Agents query the development database with a read-only role, `agent_readonly`, which has SELECT only.
+- Agents never run INSERT, UPDATE, DELETE, TRUNCATE, DROP, or ALTER against it, even to repair data.
+- Wrong data is fixed by a `bug` task: a code change or a migration, tested and verified in the loop.
+- Tests write only to their own test database, which they create and drop.
+- Resetting the demo data uses the documented reset command, and asks first.
+
+Why: a hand edit skips the ledger rules (append-only, one credit per top-up, one debit per order), leaves no trace, and hides the bug that produced the bad data.
+A fix in code or a migration is reviewed, tested, and repeatable.
+The read-only role enforces the rule in the database, so it does not depend on an agent following it.
+Rejected: letting agents patch data by hand in development (breaks the invariants and hides the cause), a rule with no database role behind it (it relies on an agent never making a mistake).
