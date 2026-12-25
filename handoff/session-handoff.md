@@ -45,7 +45,7 @@ The harness changes of this session are committed as `chore: fix harness gaps`.
 
 ## Next Steps
 
-1. Create the branch `feat/foundation` from `docs/initial-docs`.
+1. Create the branch `feat/foundation` from `main`.
 2. Plan the backlog: ask the planner for one category at a time, in the order in `docs/process/task-list.md`, until every category has its tasks.
    Run `./scripts/check-task-list.sh` after each category.
 3. Start with scaffolding, the schema and the ledger module, because everything else depends on them.
@@ -95,7 +95,7 @@ None yet.
   See `docs/decisions/`.
 - High load work stays blocked until all features work and load targets are defined.
 - Decided by the user in this session:
-  - Git: one branch per category, named `feat/<category>`, created from `docs/initial-docs`.
+  - Git: one branch per category, named `feat/<category>`, created from `main`.
     One commit per done task, and the handoff in its own last commit.
     The user merges.
   - End-to-end tests use Playwright, and `chrome-devtools-axi` is for the visual comparison.

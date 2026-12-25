@@ -103,7 +103,7 @@ Before the project has a `package.json`, the items that need code are skipped, a
 
 ### Git
 - Work for a category goes on its own branch, named `feat/<category>`, for example `feat/foundation`.
-  Create it from `docs/initial-docs`, the base branch.
+  Create it from `main`, the base branch.
   A `bug` task for a failed task goes on the branch of the failed task.
 - One commit per `done` task, made by the main chat when the task is set `done`.
 - The handoff is committed last, in its own commit.
