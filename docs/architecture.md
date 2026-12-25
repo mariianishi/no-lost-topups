@@ -43,6 +43,8 @@ Flows:
     apps/api/        store API
     apps/operator/   mock payment operator
     packages/shared/ shared types and schemas
+    scripts/         helper scripts, such as check-task-list.sh
+    init.sh          installs, starts the stack, waits until it is healthy
     docker-compose.yml
     package.json, pnpm-workspace.yaml   pnpm workspaces
 

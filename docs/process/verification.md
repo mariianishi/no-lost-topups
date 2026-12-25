@@ -18,6 +18,7 @@ This happens in the first tasks, for example before there is a type check, a tes
 ## Stage 1: Static checks
 - Type check, lint, and format check pass with zero errors and zero warnings.
 - The build succeeds.
+- `./scripts/check-task-list.sh` passes.
 
 ## Stage 2: Automated tests
 - The tests for this task pass, and the whole test suite passes.
@@ -26,8 +27,12 @@ This happens in the first tasks, for example before there is a type check, a tes
 
 ## Stage 3: End-to-end check
 - Start the real stack with Docker Compose and run the task's `verification` against it.
-- For UI work, drive the page in a browser the way a buyer would, and compare it with `docs/design/laptop-dark.png`.
-- Look for anything off in the UI, even outside the task, and fix it.
+- For UI work, run the task's Playwright test, see `docs/decisions/stack-and-tooling.md`.
+- For UI work, also drive the page by hand the way a buyer would, with `chrome-devtools-axi` on `localhost`, and compare it with `docs/design/laptop-dark.png`:
+  - Set the viewport with `chrome-devtools-axi resize 1366 768`, because the screenshot is 2732 x 1536 at a scale of 2.
+  - Take the screenshots in the scratchpad directory, and not in the repository.
+- Look for anything off in the UI, even outside the task.
+  A finding outside the task is an observation, see "Findings outside the task" in [task-list.md](task-list.md).
 - Check the balance and history for the buyer afterwards, so no money moved twice or went missing.
 
 ## README check (delivery tasks)
@@ -47,3 +52,4 @@ For a task in the `delivery` category, stage 3 is the README check.
 - Any stage fails:
   - The evaluator reports an error report, in the format in `.claude/agents/evaluator.md`.
   - The main chat sets `state` to `failed`, see [task-list.md](task-list.md).
+- The observations of a passed or failed task go to the planner as new tasks, see [task-list.md](task-list.md).

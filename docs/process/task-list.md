@@ -2,6 +2,7 @@
 
 `task-list.json` is the only place where work is tracked.
 It is a JSON array of entries.
+The rules below are checked by `./scripts/check-task-list.sh`, see "Checking the file".
 
 ## Entry
 
@@ -17,6 +18,7 @@ It is a JSON array of entries.
     "scope": ["apps/api only", "no change to the checkout code"],
     "rubric": ["money is integer cents", "the unit tests cover both acceptance cases"]
   },
+  "depends_on": ["T01", "T02"],
   "state": "planned",
   "evidence": ""
 }
@@ -26,27 +28,36 @@ A `bug` task that fixes a `failed` task has one more field, `fixes`, with the id
 
 - `id`: `T` and a number, never reused.
 - `type`: `feature`, `bug`, `test`, or `chore`.
-- `category`: one of the categories below. It decides the order of the work.
+- `category`: one of the categories below.
+  It decides the order of the work.
 - `behavior`: one observable outcome, written so a person can check it.
 - `verification`: the exact commands or steps that prove the behavior, see [verification.md](verification.md).
 - `criteria`: written by the planner, and read by the generator and the evaluator.
-  - `acceptance`: what must be true for the task to count as done. Each item can be checked.
+  - `acceptance`: what must be true for the task to count as done.
+    Each item can be checked.
   - `scope`: what the task may touch, and what it must not touch.
   - `rubric`: what the evaluator judges beyond the acceptance items, such as the rules and the invariants that apply.
   - None of the three lists is empty.
-- `fixes`: only on a `bug` task that fixes a failed task. The id of that failed task.
+- `depends_on`: optional.
+  The ids of tasks that must be done before this one starts.
+  The planner lists every real dependency, and may omit the field when a task depends on nothing.
+  A `failed` task that is fixed counts as done, see "A failed task that is fixed".
+- `fixes`: only on a `bug` task that fixes a failed task.
+  The id of that failed task.
 - `state`: one of the states below.
 - `evidence`: empty while the task is `planned`, `active` or `in_review`.
   In the other states it holds what the state needs, see the table.
+  Evidence holds the command and the key output, never a secret.
 
 ## Categories
 
 Every task has one category.
-The categories are in the order the work is done, and a task may depend only on tasks in the same category with a lower id, or in an earlier category.
+The categories are in the order the work is done.
+A task may depend only on tasks in the same category with a lower id, or in an earlier category.
 
 | #   | Category         | What belongs in it                                                                                                                       |
 | --- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `foundation`     | Monorepo and workspaces, `.gitignore` and `.env.example`, Docker Compose, the read-only database role `agent_readonly`, the shared winston logger with redaction, lint, type check and test setup, shared types and schemas, database schema and migrations, seed data, the ledger module with `getBalance` and `appendLedgerEntry`, the "Run and verify" section of `AGENTS.md`. |
+| 1   | `foundation`     | See the list below the table. |
 | 2   | `operator`       | The mock operator: create payment (idempotent by reference), get and list payments, webhook sending with signing and retries, the scenarios. |
 | 3   | `api`            | The store API: top-ups with idempotency keys, the webhook receiver and its processing, order payment, paginated history.                  |
 | 4   | `reconciliation` | The shared decision function, the reconciliation run, the periodic job and its switch, recovered marking.                                 |
@@ -55,9 +66,26 @@ The categories are in the order the work is done, and a task may depend only on 
 | 7   | `load`           | The optimization phase. It starts only when all categories before it are `done` and the load targets are defined.                        |
 | 8   | `delivery`       | The README for reviewers and the next engineer, the headline check made runnable, and the handoff to the next engineer. See "Delivery tasks". |
 
+`foundation` holds:
+- the monorepo and workspaces, with `packageManager` and `engines` pinning the Node and pnpm versions
+- `.gitignore` and `.env.example`
+- Docker Compose, and how migrations and seed data run when the stack starts
+- the read-only database role `agent_readonly`, with a test that an INSERT with it fails
+- a separate test database, and a guard that refuses to run tests against a database that is not a test database, see `docs/decisions/testing-and-delivery.md`
+- the documented reset command for the demo data
+- the shared winston logger with redaction
+- lint, type check, format check and test setup, with ESLint rules `no-console`, `no-debugger` and `no-warning-comments`
+- the Playwright setup for end-to-end tests, see `docs/decisions/stack-and-tooling.md`
+- shared types and schemas
+- the database schema and migrations, and seed data
+- the ledger module with `getBalance` and `appendLedgerEntry`
+- the "Run and verify" section of `AGENTS.md`
+
+Rules for categories:
 - Use only these categories.
   A new category needs the user's approval, and is added to this table in the same change.
-- A cross-cutting test that belongs to one part goes in that part's category, and `integration` is for tests that need several parts running together.
+- A cross-cutting test that belongs to one part goes in that part's category.
+  `integration` is for tests that need several parts running together.
 
 ## Order of work
 
@@ -67,8 +95,36 @@ The categories are in the order the work is done, and a task may depend only on 
   1. A task that is `active` or `in_review`.
   2. A `bug` task that was planned to fix a `failed` task, the lowest id first.
   3. The first `planned` task by category order, then by id.
-- A task is not started while a task it depends on is not `done`.
+- A task is not started while a task in its `depends_on` is not done.
   If the next task is waiting on a `blocked` one, the main chat asks the user.
+
+## Findings outside the task
+
+The evaluator lists problems that are not part of the task under "Observations" in its report.
+- A finding that is not about the task does not fail the task.
+- The main chat passes each finding to the planner, who plans it as its own `bug` or `chore` task, without `fixes`.
+- The exception is lint, type check, format check or tests that are red.
+  The exit checklist needs them green, so the generator fixes them inside the current task, and names the fix in its report.
+- The generator never fixes a finding outside the scope of its task on its own.
+
+## Rounds
+
+A round is one run of the generator followed by one run of the evaluator.
+The rounds of a task are counted along its whole chain of `fixes` links, so a `bug` task that fixes a `failed` task continues the count of the failed task.
+After the third failed round in a chain, the main chat sets the latest task `blocked` and asks the user.
+
+## Foundation tasks and docs
+
+The generator does not edit Markdown files.
+When a task needs a doc change, such as "Run and verify" in `AGENTS.md`, the generator lists it in its report.
+The main chat writes it with commands that were really run, and only then starts the evaluator.
+
+## Checking the file
+
+`./scripts/check-task-list.sh` checks `task-list.json`.
+It checks the fields, the categories, the states and their evidence, that at most one task is `active` or `in_review`, that `fixes` and `depends_on` point to real tasks, and that a started task has its dependencies done.
+It also compares the file with the last commit: an old entry is never deleted, only `state` and `evidence` may change, and a state change must be an allowed transition.
+The main chat runs it after every change of the file, and the planner's work is checked with it before the loop goes on.
 
 ## UI tasks
 
@@ -76,8 +132,9 @@ A UI task is any task where a user sees or does something in the page.
 Most of them are in the `web` category.
 
 - Its acceptance criteria include an end-to-end test that drives the page in a browser as the buyer, with real values.
+- The test is a Playwright test, see `docs/decisions/stack-and-tooling.md`.
 - The test covers the states in `docs/product.md`, such as the button text "Adding..." or "Paying...", the disabled controls, and the error case.
-- The page is compared with `docs/design/laptop-dark.png`.
+- The page is compared with `docs/design/laptop-dark.png`, see [verification.md](verification.md#stage-3-end-to-end-check).
 - A unit test of a component does not replace the end-to-end test.
 
 ## Delivery tasks
@@ -91,6 +148,7 @@ A delivery task writes the README, and it comes last, because it describes an ap
 - The README replaces the command lists in "Run and verify" in `AGENTS.md`, which then links to it, so the commands live in one place.
 - The evaluator follows the README from a clean state, see [verification.md](verification.md#readme-check-delivery-tasks).
 - The export of the AI session history is done by the user by hand, and has no task.
+  The handoff keeps a list of which agent session belonged to which task, so the user can say which export file belongs to which agent.
 
 ## States
 
@@ -116,7 +174,7 @@ A delivery task writes the README, and it comes last, because it describes an ap
 - `blocked`
   - The docs and the request disagree.
   - A check cannot be run, for example the stack does not start.
-  - There was a third failed round on the same task.
+  - There was a third failed round in a chain, see "Rounds".
   - The task needs a decision from the user.
   - Always write the reason in `evidence`.
 - `failed`

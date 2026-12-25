@@ -50,7 +50,8 @@ Only reconciliation looks payments up at the operator's query endpoint.
 
 A top-up is credited only if all of these hold:
 - The data is authentic: a valid webhook signature with a timestamp inside the limit, or data fetched directly from the operator API.
-- It matches a pending top-up of ours. The match uses our own top-up ID, sent to the operator as a reference, because a fast webhook can arrive before we save the operator's operation ID.
+- It matches a pending top-up of ours.
+  The match uses our own top-up ID, sent to the operator as a reference, because a fast webhook can arrive before we save the operator's operation ID.
 - The operator status is succeeded.
 - The amount equals the requested amount and the currency is USD.
 - The top-up is not already confirmed (a failed top-up can still be upgraded, see the cases).
@@ -78,8 +79,10 @@ Cases (W is a webhook, R is reconciliation):
 
 Notes on the cases:
 - A not_found top-up is checked again on every run and is credited once the operator knows the payment and the data matches.
-- Reconciliation re-checks a failed top-up only if it was created in the last 24 hours, so the set it checks stays bounded. After that, a failed top-up is final.
-- A webhook alone never upgrades a failed top-up. Only reconciliation does, which also corrects a wrong failed caused by a stale webhook.
+- Reconciliation re-checks a failed top-up only if it was created in the last 24 hours, so the set it checks stays bounded.
+  After that, a failed top-up is final.
+- A webhook alone never upgrades a failed top-up.
+  Only reconciliation does, which also corrects a wrong failed caused by a stale webhook.
 - If the operator is unreachable, the run fails, nothing changes, and the next run retries.
 - Every case that changes nothing, or leaves a top-up pending with a reason, writes a log line.
 - Manual review is needed for amount_mismatch, currency_mismatch, a confirmed top-up the operator disagrees with, and an operator payment with no top-up of ours.

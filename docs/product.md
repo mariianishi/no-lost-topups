@@ -46,7 +46,8 @@ It offers both ways to get operation data:
   - Verified by an automated test.
 
 ## Top-up statuses
-- pending: not settled yet. No result is known (no webhook arrived, or the connection was lost), or the amount did not match the request.
+- pending: not settled yet.
+  No result is known (no webhook arrived, or the connection was lost), or the amount did not match the request.
 - confirmed: operator confirmed, balance credited.
 - failed: the payment operator explicitly refused to process the payment.
 

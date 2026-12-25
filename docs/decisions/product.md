@@ -18,7 +18,8 @@ Rejected: multiple screens.
 Decision: the UI replicates the provided design (dark theme laptop layout, IBM Plex Sans, section colors, status badges), documented in docs/design/README.md.
 Why: the design already covers every section and state of the page, so we build to it instead of designing again.
 Notes:
-- The exported mockup is a reference only. We take its values (colors, sizes, spacing) and build Vue components.
+- The exported mockup is a reference only.
+  We take its values (colors, sizes, spacing) and build Vue components.
 - Four differences from product.md are listed in docs/design/README.md and still need a decision.
 
 Rejected: reusing the exported markup (it runs on the design tool's own component runtime, not on Vue), designing the UI from scratch.
@@ -43,9 +44,11 @@ Rejected: a pending order status, recording only successful orders.
 ## Updated 2026-12-24: Top-up statuses: pending, confirmed, failed
 Decision: three statuses only.
 Meaning:
-- pending: we cannot settle the top-up yet. No result is known (the webhook did not arrive or the connection was lost), the operator has no record of it, or a result arrived that we cannot accept (the amount or currency does not match the request).
+- pending: we cannot settle the top-up yet.
+  No result is known (the webhook did not arrive or the connection was lost), the operator has no record of it, or a result arrived that we cannot accept (the amount or currency does not match the request).
 - confirmed: the operator confirmed the payment and the balance was credited.
-- failed: the payment operator explicitly refused to process the payment. Nothing was credited.
+- failed: the payment operator explicitly refused to process the payment.
+  Nothing was credited.
 
 An unknown result is always pending, never failed.
 Failed is set only when the operator explicitly reports a decline.

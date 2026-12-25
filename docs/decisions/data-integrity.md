@@ -56,10 +56,12 @@ Decision: the UI creates one idempotency key per attempt and reuses it until the
 The API returns the existing order for a repeated key, and rejects a key reused with a different item.
 Notes:
 - The attempt (key and item) is saved in localStorage before sending, so a reload or crash does not lose it.
-- A network error or timeout keeps the key. A definitive answer (paid, rejected, validation error) discards it, so buying the same item again works.
+- A network error or timeout keeps the key.
+  A definitive answer (paid, rejected, validation error) discards it, so buying the same item again works.
 - After a reload, an unfinished attempt is re-sent with the same key.
 - Choosing another item starts a new key.
-- While a request is in progress, Pay shows "Paying..." and Pay and item selection are disabled. They are enabled again after an error.
+- While a request is in progress, Pay shows "Paying..." and Pay and item selection are disabled.
+  They are enabled again after an error.
 - Add money works the same way: one key per top-up attempt, saved in localStorage, a repeated key returns the existing top-up, and a key reused with a different amount is rejected.
 - While its request is in flight, Add money shows "Adding..." and is disabled, and Pay is not affected.
 

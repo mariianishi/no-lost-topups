@@ -26,9 +26,11 @@ Reset: <command>
 ## 3. Main scenario
 1. Open <url>. The balance reads $0.00.
 2. In the mock operator panel choose "dropped", then Add money $100.
-3. The top-up stays pending. Press "Run reconciliation".
+3. The top-up stays pending.
+   Press "Run reconciliation".
 4. It is recovered: History shows "Recovered", and the balance is $100.
-5. Pay Headphones ($80), then Keyboard ($80). The second is rejected for insufficient funds.
+5. Pay Headphones ($80), then Keyboard ($80).
+   The second is rejected for insufficient funds.
 
 ## 4. Tests
 All tests: <command>. One test: <command>.
@@ -38,7 +40,8 @@ Command: <command>. Expected output: <summary line>.
 ## 5. Key decisions, checks and limitations
 - The ledger is append-only, and the balance is its sum.
 - The database enforces one credit per top-up and one debit per order.
-- Webhooks are saved first and processed after. Reconciliation is the safety net.
+- Webhooks are saved first and processed after.
+  Reconciliation is the safety net.
 - An unknown result is always pending, never failed.
 - Checks: concurrency, recovery, the race checks, restart, idempotency, signatures.
 - Limitations: see section 7.
@@ -47,7 +50,8 @@ Command: <command>. Expected output: <summary line>.
 - "Buyer selects an order": the task implies existing orders to choose from.
   We offer three fixed items instead, and each payment creates a new order.
   Reason: the demo can be repeated without a reset, and two $80 items support the concurrency check.
-- One demo buyer, no login. USD only, amounts in integer cents.
+- One demo buyer, no login.
+  USD only, amounts in integer cents.
 - A mock operator, not Stripe, so a webhook can be dropped or delayed on demand.
 - An amount or currency mismatch stays pending for manual review, and there is no review screen.
 - A failed top-up can still be confirmed by reconciliation for 24 hours.

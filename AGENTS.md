@@ -14,15 +14,25 @@ A session can finish only when every item of the exit checklist is checked, in t
 Run each command and read its output, and do not check an item from memory.
 
 ### Session Exit Checklist
-- [ ] Build passes: `pnpm run build`, and `pnpm run typecheck` and `pnpm run lint` report no errors and no warnings.
+- [ ] Build passes: `pnpm run build`, and `pnpm run typecheck`, `pnpm run lint` and `pnpm run format:check` report no errors and no warnings.
 - [ ] All tests pass: `pnpm test`.
 - [ ] `task-list.json` is updated: every task you touched has its correct `state` and its `evidence`, and no more than one task is `active` or `in_review`.
-- [ ] No debug code remains: `grep -rnE "console\.log|debugger|TODO|FIXME" apps packages --include=*.ts --include=*.vue` finds nothing, and there is no commented-out code.
-- [ ] The standard startup path works: `./init.sh` starts every service defined in `docker-compose.yml` and waits until each one is healthy, or running if it has no health check. Health checks apply only to services that exist.
+  `./scripts/check-task-list.sh` passes.
+- [ ] No debug code remains.
+  `pnpm run lint` enforces `no-console`, `no-debugger` and `no-warning-comments`.
+  `grep -rnE "console\.log|debugger|TODO|FIXME" apps packages scripts --include=*.ts --include=*.mts --include=*.js --include=*.mjs --include=*.vue --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=build` finds nothing.
+  There is no commented-out code.
+- [ ] No temporary file is left behind.
+  Every file made only for the tasks of this session is deleted or cleaned up: scratch scripts, screenshots, logs, dumps, test output, and the data a test created in the stack.
+  `git status` lists no untracked file that is not part of the work.
+  A file that a later task still needs stays, and the handoff names it with the reason.
+  Files that belong to other tasks or to the user are never deleted.
+- [ ] The standard startup path works: `./init.sh` starts every service defined in `docker-compose.yml` and waits until each one is healthy, or running if it has no health check.
+  Health checks apply only to services that exist.
 - [ ] The docs match the code: "Run and verify" in this file, and any doc that a change made wrong.
-- [ ] No secret is committed: `git ls-files` lists no `.env` file except `.env.example`, and the staged diff has no password, key, or token.
-- [ ] Every change is committed, or the uncommitted files are listed in the handoff with the reason.
-- [ ] `handoff/session-handoff.md` is rewritten last, following the instructions inside it.
+- [ ] No secret is committed: `git ls-files | grep -E '(^|/)\.env' | grep -v '\.env\.example$'` prints nothing, and the staged diff has no password, key, or token.
+- [ ] Every change except the handoff is committed, or the uncommitted files are listed in the handoff with the reason.
+- [ ] `handoff/session-handoff.md` is rewritten last, following the instructions inside it, and committed as `docs: update handoff`.
 
 If an item cannot be checked, do not finish the session.
 Fix it, or set the task `blocked` with the reason, tell the user, and write it in the handoff.
@@ -44,12 +54,18 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - Prefer durable repo artifacts over chat summaries.
 - A bug task starts by reproducing the bug end to end, as an end user would see it.
 - Fix lint errors, failing tests, and flaky tests when you see them, even if another change caused them.
+- Any other problem found outside the task is not fixed inside it.
+  The evaluator lists it as an observation, and the planner plans it as its own `bug` or `chore` task, see "Findings outside the task" in [task-list.md](docs/process/task-list.md#findings-outside-the-task).
+- The scopes of the roles are conventions, not enforced by the harness.
+  After each agent run, the main chat checks `git diff --stat` and `git status` against the scope of the role, and `./scripts/check-task-list.sh` after any change of `task-list.json`.
+- Keep temporary files out of the repository: use the scratchpad directory, and delete what you made for a task when the task is finished.
 
 ### Planning
 - After tasks are planned, the main chat shows the user a table with one row per requirement and the ids of the tasks that cover it.
   The columns are Requirement, Source, and Task ids.
 - The requirements come from `docs/task.md` and `docs/product.md`:
   - every item under "Должен включать", "Ожидаемое поведение" and "Что приложить" in `docs/task.md`
+  - the sentence in the general part of `docs/task.md` that the service must handle different loads, which the `load` category covers
   - every core feature, expected behavior, and constraint in `docs/product.md`
 - No requirement may be left empty.
   A row with no task id means a task is missing: plan it, or ask the user to drop the requirement openly.
@@ -85,8 +101,18 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - Tests write only to their own test database.
 - Resetting the demo data uses the documented reset command, and asks first.
 
+### Git
+- Work for a category goes on its own branch, named `feat/<category>`, for example `feat/foundation`.
+  Create it from `docs/initial-docs`, the base branch.
+  A `bug` task for a failed task goes on the branch of the failed task.
+- One commit per `done` task, made by the main chat when the task is set `done`.
+- The handoff is committed last, in its own commit.
+- Never commit implementation work on the base branch, and never merge a branch yourself.
+  The user merges.
+
 ### Writing and commits
-- Never use the em dash. Use "-".
+- Never use the em dash.
+  Use "-".
 - In Markdown, put each full sentence on its own line.
 - Commit messages follow `type: subject`, for example `feat: add webhook receiver`.
 - Do not add an agent as co-author in commit messages.
@@ -98,10 +124,13 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - Ask before running anything that is not listed.
 
 ## Docs
-- `docs/task.md`: the original assignment, in Russian. It is the source of the requirements. `docs/product.md` is our interpretation of it.
+- `docs/task.md`: the original assignment, in Russian.
+  It is the source of the requirements.
+  `docs/product.md` is our interpretation of it.
 - `docs/product.md`: what the product does, statuses, constraints, scope.
 - `docs/architecture.md`: parts, stack, repository layout, flows, data model, invariants, tests, load guardrails.
-- `docs/decisions/README.md`: index of decisions, one file per category. Read only the category you need.
+- `docs/decisions/README.md`: index of decisions, one file per category.
+  Read only the category you need.
 - `docs/design/README.md`: UI design reference and its differences from product.md.
 - `docs/process/task-list.md`: the entries and states of `task-list.json`.
 - `docs/process/verification.md`: the definition of done, in three stages.
@@ -143,16 +172,21 @@ The main chat passes each report to the next agent, including the planner's crit
    Then the main chat shows the requirements table, see "Planning" in the Rules.
    Later, a failed task gets a new `bug` task from the planner.
 2. The main chat picks the next task by the "Order of work" in [task-list.md](docs/process/task-list.md#order-of-work), sets it `active`, and the generator implements it.
-3. When the generator reports it is finished, the main chat sets the task `in_review`, and the evaluator checks it.
+3. When the generator reports it is finished, the main chat checks `git diff --stat` against the generator's scope and the task's `criteria.scope`.
+   It updates the docs that the generator listed, with commands that were really run.
+   Then it sets the task `in_review`, and the evaluator checks it.
 4. If the evaluator finds an error or a bug, it writes an error report, in the format in `.claude/agents/evaluator.md`.
    The main chat sets the task `failed`, with the error report as evidence, and passes the report to the planner.
 5. The planner plans the fix, adds it as a new `bug` task with `fixes` pointing to the failed task, and the loop starts again.
    When that `bug` task is `done`, the failed task counts as done, and its state stays `failed`.
 6. When the evaluator passes the task, the main chat writes the evidence and sets the task `done`, and commits with a message in the form `type: subject`.
+7. The main chat passes each observation of the evaluator to the planner, who plans it as its own task.
+8. After every change of `task-list.json`, the main chat runs `./scripts/check-task-list.sh`.
+9. The main chat notes in the handoff which agent session worked on which task, so the user can name the export file of each agent.
 
 Stop the loop and ask the user, and set the task `blocked` with the reason:
 
-- after 3 failed rounds on the same task
+- after 3 failed rounds in the same chain of `fixes` links, see "Rounds" in [task-list.md](docs/process/task-list.md#rounds)
 - when a check cannot be run
 
 The states and their rules are in [task-list.md](docs/process/task-list.md).
@@ -161,3 +195,5 @@ The states and their rules are in [task-list.md](docs/process/task-list.md).
 - `.claude/settings.json`: permissions (allow, ask, deny).
 - `.claude/agents/`: the planner, generator and evaluator subagents.
 - `init.sh`: installs dependencies, starts the stack with Docker Compose, and waits until every service defined in the compose file is healthy.
+- `scripts/check-task-list.sh`: checks `task-list.json` against the rules in `docs/process/task-list.md`, and compares it with the last commit.
+- `permissions.md`: the same permission lists in words.

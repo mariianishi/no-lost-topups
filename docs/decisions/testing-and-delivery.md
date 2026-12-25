@@ -27,16 +27,31 @@ What the reviewer sees: one command in the README that runs the 100 repeats and 
 It is run several times in a row to show it is stable.
 The test fails if the unique ledger entry per top-up, the row locking, or the shared decision function is missing.
 Repeating it shows the result holds every time, and not once by luck.
-Rejected: only the sequential case (recovery first, then the late webhook), because it does not exercise the race. It stays as a normal test.
+Rejected: only the sequential case (recovery first, then the late webhook), because it does not exercise the race.
+It stays as a normal test.
 
 ## 2026-12-25 Race checks for the webhook and reconciliation paths
 Decision: besides the headline check, three more race checks are normal tests in the suite, in the `integration` category.
-1. Duplicate webhook at once: the operator retries and the same event ID arrives twice at the same moment. It is stored once and credited once.
-2. Button versus timer: a manual reconciliation and the periodic job start together. The advisory lock makes one run, and the recovered count is not doubled.
-3. Failed webhook versus reconciliation: a stale failed webhook races a reconciliation that sees succeeded. The top-up ends confirmed and is credited once.
+1. Duplicate webhook at once: the operator retries and the same event ID arrives twice at the same moment.
+   It is stored once and credited once.
+2. Button versus timer: a manual reconciliation and the periodic job start together.
+   The advisory lock makes one run, and the recovered count is not doubled.
+3. Failed webhook versus reconciliation: a stale failed webhook races a reconciliation that sees succeeded.
+   The top-up ends confirmed and is credited once.
 
 Why: each is a realistic overlap of two paths that can change the same top-up, and each is guarded by a database constraint or lock that a test can break.
 Rejected: testing these paths only one after the other, because that does not exercise the race.
+
+## 2026-12-25 Tests use their own database
+Decision: tests run against a separate database, whose name ends with `_test`, in the same Postgres service.
+Notes:
+- The test setup refuses to start if the database name does not end with `_test`, so a test can never write to the demo data.
+- Tests clean their own tables, and never the demo database.
+- The `agent_readonly` role has a test that an INSERT with it fails.
+
+Why: agents and tests must never change the demo data, and a guard in code is stronger than a rule in a document.
+
+Rejected: tests on the demo database with a cleanup afterwards (one failed cleanup leaves test data in the demo).
 
 ## 2026-12-25 Load targets
 Decision: the load phase is done when these targets are met.
