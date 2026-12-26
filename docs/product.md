@@ -81,7 +81,7 @@ Sections from top to bottom:
 4. History: one list of top-ups and orders, newest first.
    Each row shows its status, its effect on the balance (or none), and a recovered tag where it applies.
 5. Reconciliation: run button, a switch to turn the periodic job on or off, and the list of recovered operations.
-6. Mock operator panel (collapsible): scenario for the next top-up (webhook delivered, delayed, dropped, or payment failed) and a delay length field.
+6. Mock operator panel (collapsible): scenario for new top-ups (webhook delivered, delayed, dropped, or payment failed), which stays until it is changed, and a delay length field.
 
 ## Constraints
 - Money is stored as integer cents, currency is USD only.

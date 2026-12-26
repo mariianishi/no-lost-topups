@@ -51,7 +51,7 @@ Flows:
 ## Data model
 - buyer: id
 - catalog_item: id, name, price_cents (seed data)
-- topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or empty), operator_operation_id (unique, set once the operator creates the payment), idempotency_key (unique), created_at
+- topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or null), operator_operation_id (unique, set once the operator creates the payment), idempotency_key (unique), created_at
 - order: id, buyer_id, catalog_item_id, amount_cents, status (paid, rejected), idempotency_key (unique), created_at
 - ledger_entry: id, buyer_id, kind (topup, order_payment), amount_cents (signed), topup_id or order_id, source (webhook, reconciliation), reconciliation_run_id (for reconciliation entries), created_at
 - webhook_event: id, event_id (unique), operator_operation_id, received_at, payload, processing_state (pending, processed, invalid, stuck), attempts, last_error, next_attempt_at, processed_at (empty until processed)
@@ -84,7 +84,7 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - Get or list payments (used by reconciliation)
 - Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
 - Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
-- Panel controls: scenario for the next top-up (deliver, delay, drop, fail) and delay length
+- Panel controls: scenario for new top-ups (deliver, delay, drop, fail), which stays until it is changed, and delay length
 
 ## Testing
 - Concurrency: two simultaneous $80 payments on a $100 balance, one paid, one rejected.

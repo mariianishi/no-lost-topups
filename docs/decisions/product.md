@@ -14,13 +14,15 @@ Decision: the whole product is a single page: balance, top-up, shop, history, re
 Why: the demo shows the whole flow without navigation.
 Rejected: multiple screens.
 
-## 2026-12-24 UI follows the design mockup
+## Updated 2026-12-26: UI follows the design mockup
 Decision: the UI replicates the provided design (dark theme laptop layout, IBM Plex Sans, section colors, status badges), documented in docs/design/README.md.
 Why: the design already covers every section and state of the page, so we build to it instead of designing again.
 Notes:
 - The exported mockup is a reference only.
   We take its values (colors, sizes, spacing) and build Vue components.
-- Four differences from product.md are listed in docs/design/README.md and still need a decision.
+- Five differences from product.md are listed in docs/design/README.md, and each is decided there.
+- The theme toggle is not built, and the UI has only the dark theme.
+- The three-step hint in the header is kept.
 
 Rejected: reusing the exported markup (it runs on the design tool's own component runtime, not on Vue), designing the UI from scratch.
 
@@ -30,10 +32,14 @@ Why: a credit can only increase the balance, so it cannot break the funds check 
 Blocking it would only slow the buyer down.
 Rejected: disabling the whole page during a payment.
 
-## 2026-12-23 Fixed catalog, repeatable orders
+## Updated 2026-12-26: Fixed catalog, repeatable orders
 Decision: three fixed items (Headphones $80, Keyboard $80, Phone case $30), and each payment creates a new order.
 Why: the buyer can repeat the demo indefinitely with no reset, and the two $80 items support the concurrency check.
-Rejected: one-time seeded orders (they run out), buyer-created items (not required), a demo reset feature (unneeded when items never run out).
+Notes:
+- The UI has no reset button.
+- A documented reset command for the demo data is part of the project, for reviewers and engineers who want a clean state.
+
+Rejected: one-time seeded orders (they run out), buyer-created items (not required), a reset button in the UI (unneeded when items never run out).
 
 ## 2026-12-23 Order statuses: paid, rejected
 Decision: an order is created at payment and ends as paid or rejected, and all orders, including rejected, stay in history.

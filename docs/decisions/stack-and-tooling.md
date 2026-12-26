@@ -56,3 +56,13 @@ Notes:
 Why: JSON lines can be searched and counted, and the optimization phase starts from the logged timings.
 Redaction in the logger protects even when a call is written carelessly.
 Rejected: `console.log` (no structure, no redaction), redacting by hand at each call site (one miss leaks a secret).
+
+## 2026-12-26 Every service in Compose, migrations as a separate step
+Decision: Docker Compose runs Postgres, the store API, the mock operator and the web app from the first foundation task, and each service has a health check.
+`./init.sh` runs the migrations and the seed as a separate step, after Postgres is healthy and before it waits for the other services.
+Why: every later task can test against the real stack, and `docker compose up --wait` then waits only for long-running services, so a one-shot migrate container cannot make it fail.
+Rejected: a one-shot `migrate` service in Compose (`--wait` can treat its exit as a failure), migrations inside the API process at startup (a failed migration would only show as an unhealthy API).
+
+## 2026-12-26 Store API endpoint names
+Decision: the store API uses `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST /reconciliation/runs`, `GET /reconciliation/runs`, and `GET` and `PUT /reconciliation/schedule`.
+Why: one noun per resource, and the names match the tasks in `task-list.json`.

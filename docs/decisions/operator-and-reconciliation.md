@@ -41,7 +41,7 @@ Why: after a timeout we do not know if the payment was created, and a retry must
 If the operator never received the request, reconciliation later marks the top-up pending with not_found.
 Rejected: no retry (a timeout would lose the top-up), retry without a reference (duplicate payments).
 
-## Updated 2026-12-24: Source of truth and when operator data is accepted
+## Updated 2026-12-26: Source of truth and when operator data is accepted
 Decision: the operator is the source of truth for payment facts: whether a payment exists, its status, and the amount charged.
 The store is the source of truth for intent (what the buyer requested) and for the balance (the ledger).
 Webhooks are the fast path, and reconciliation is the corrector.
@@ -59,15 +59,15 @@ A top-up is credited only if all of these hold:
 Cases (W is a webhook, R is reconciliation):
 | Case | Status | status_reason | Credit |
 |---|---|---|---|
-| Succeeded, amount and currency match (W or R) | confirmed | cleared | yes |
+| Succeeded, amount and currency match (W or R) | confirmed | null | yes |
 | Operator says failed (W or R) | failed | operator_declined | no |
 | Operator says still processing | pending | unchanged | no |
 | Succeeded, amount differs | pending | amount_mismatch | no |
 | Succeeded, currency is not USD | pending | currency_mismatch | no |
-| Pending with a mismatch reason, and the operator's data now matches (W or R) | confirmed | cleared | yes |
+| Pending with a mismatch reason, and the operator's data now matches (W or R) | confirmed | null | yes |
 | Operator says failed, top-up is pending with a mismatch reason | failed | operator_declined | no |
 | R: operator has no record of our pending top-up | pending | not_found | no |
-| R: top-up is failed (created in the last 24 hours), operator says succeeded and matches | confirmed | cleared | yes |
+| R: top-up is failed (created in the last 24 hours), operator says succeeded and matches | confirmed | null | yes |
 | W: succeeded for a failed top-up | failed | unchanged | no |
 | Signed webhook is unreadable or has an unknown status | pending | unchanged | no |
 | R: operator unreachable, timeout, or 5xx | unchanged | unchanged | no |
@@ -78,6 +78,8 @@ Cases (W is a webhook, R is reconciliation):
 | Event or operator payment with no top-up of ours | no top-up | none | no |
 
 Notes on the cases:
+- In the status_reason column, null means the reason is set to null, and unchanged means the reason is not written and keeps the value it had.
+  The same holds for unchanged in the status column.
 - A not_found top-up is checked again on every run and is credited once the operator knows the payment and the data matches.
 - Reconciliation re-checks a failed top-up only if it was created in the last 24 hours, so the set it checks stays bounded.
   After that, a failed top-up is final.
@@ -117,3 +119,22 @@ The reconciliation section lists what each run recovered.
 Why: the task requires showing which operations were restored.
 The top-up status stays the outcome, and the source says how we learned it.
 Rejected: a reconciled status (mixes outcome with how we learned it, and breaks for a reconciled failure), a log of every webhook with its outcome (more than the task needs).
+
+## 2026-12-26 Panel scenario applies to new top-ups until changed
+Decision: the scenario chosen in the Mock operator panel applies to every new top-up until it is changed, and the panel label reads "What happens to new top-ups?".
+The scenario is read when the operator creates the payment, so a repeated create with the same reference does not apply it again.
+Why: a test or a demo can set it once and run several top-ups, and the label says what it does.
+Rejected: a scenario that applies to the next top-up only (each top-up would need the panel again).
+
+## 2026-12-26 Test-only operator controls
+Decision: the operator has test-only controls that make a payment still processing, change its amount or currency, and resend its webhook.
+They are on only in dev and test, and switched off by configuration everywhere else.
+The panel does not show them.
+Why: the reconciliation cases for still processing, amount_mismatch, currency_mismatch and data that later matches cannot be produced by the four panel scenarios, and must be tested.
+Rejected: always-on controls (a mock that might be deployed should not let anyone rewrite payments), no controls (those cases would go untested).
+
+## 2026-12-26 Operator state in memory
+Decision: the mock operator keeps its payments and its scenario in memory.
+Known limitation: a restart of the operator loses its payments, so a top-up still pending in the store then ends up pending with not_found after the next reconciliation.
+Why: the operator is a mock, and its own durability is not what the project demonstrates.
+Rejected: a database for the operator (more code and a schema for a mock).

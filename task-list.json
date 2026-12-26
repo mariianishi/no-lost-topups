@@ -1,1 +1,212 @@
-[]
+[
+  {
+    "id": "T01",
+    "type": "chore",
+    "category": "foundation",
+    "behavior": "After pnpm install in a fresh clone, the build, typecheck, lint, format check and test commands all pass, and a log call carrying a secret writes it redacted.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T02",
+    "type": "chore",
+    "category": "foundation",
+    "behavior": "./init.sh starts Postgres with migrated and seeded demo and test databases, tests refuse a non-test database, the read-only role cannot insert, and the reset command restores seed data.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T03",
+    "type": "feature",
+    "category": "foundation",
+    "behavior": "pnpm test runs ledger tests showing the balance always equals the sum of the buyer's entries, and a second entry for the same top-up or order is refused.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T04",
+    "type": "chore",
+    "category": "foundation",
+    "behavior": "Following the Run and verify instructions, a person starts the stack and runs the end-to-end command, and a browser test sees the web app page load.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T05",
+    "type": "feature",
+    "category": "operator",
+    "behavior": "With the stack running, creating a payment twice with one top-up reference returns a single payment, the get and list endpoints return it, and the demo reset clears it.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T06",
+    "type": "feature",
+    "category": "operator",
+    "behavior": "With the stack running, each new payment sends a signed webhook to the store, and a receiver that errors or times out gets retries carrying the same event id.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T07",
+    "type": "feature",
+    "category": "operator",
+    "behavior": "After setting the operator scenario to delivered, delayed, dropped or payment failed, every new payment's webhook follows it until changed, and test-only controls make a payment still processing or mismatched.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T08",
+    "type": "feature",
+    "category": "api",
+    "behavior": "POST /topups with an amount and idempotency key returns a pending top-up with an operator payment, and repeating the same key returns that same top-up.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T09",
+    "type": "feature",
+    "category": "api",
+    "behavior": "A signed POST /webhooks for a succeeded payment confirms the top-up and credits the balance exactly once, and an unsigned or stale one gets 401 and is not saved.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T10",
+    "type": "feature",
+    "category": "api",
+    "behavior": "Two simultaneous POST /orders for different $80 items on a $100 balance return one paid order debiting the balance and one rejected for insufficient funds, shown by an automated test.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T11",
+    "type": "feature",
+    "category": "api",
+    "behavior": "GET /history returns the balance and a page of top-ups and orders newest first, each with status, reason, balance effect and recovered tag, plus a cursor for the next page.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T12",
+    "type": "feature",
+    "category": "reconciliation",
+    "behavior": "POST /reconciliation/runs after a dropped webhook confirms and credits the missed top-up as recovered by that run, and GET /reconciliation/runs lists each run with what it recovered.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T13",
+    "type": "feature",
+    "category": "reconciliation",
+    "behavior": "GET and PUT /reconciliation/schedule read and set the periodic switch; while on, a dropped-webhook top-up is recovered within one interval unprompted, and while off no run starts.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T14",
+    "type": "feature",
+    "category": "web",
+    "behavior": "On the page, a person enters $50 and clicks Add money; the button reads Adding..., a double click makes one top-up, and the header balance rises when it confirms.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T15",
+    "type": "feature",
+    "category": "web",
+    "behavior": "With a $100 balance, a person selects Headphones and clicks Pay; it reads Paying..., then shows paid, and History lists the order newest first with -$80.00.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T16",
+    "type": "feature",
+    "category": "web",
+    "behavior": "With Webhook dropped chosen in the Mock operator panel, a person adds money, clicks Run reconciliation, and sees the run name the recovered top-up and History mark it Recovered.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T17",
+    "type": "test",
+    "category": "integration",
+    "behavior": "One command races a signed webhook against reconciliation on the same top-up 100 times and prints 0 double credits, and pnpm test passes the other webhook and reconciliation race checks.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T18",
+    "type": "test",
+    "category": "integration",
+    "behavior": "pnpm test shows a dropped then late webhook leaves the recovered balance unchanged, a saved unprocessed event is credited once after restart, and two buyers' balances and histories stay separate.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T19",
+    "type": "test",
+    "category": "load",
+    "behavior": "One command runs the four load scenarios against the running stack and prints each measured number beside its target, with counts of 5xx, double credits and negative balances.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T20",
+    "type": "chore",
+    "category": "load",
+    "behavior": "After optimization, running the load command prints every target met, with zero 5xx responses, zero double credits and no negative balance in any of the four scenarios.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T21",
+    "type": "chore",
+    "category": "delivery",
+    "behavior": "Following only the README from a clean clone, a person starts the stack, resets demo data, completes the main scenario and runs the headline check, seeing each stated result.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  }
+]

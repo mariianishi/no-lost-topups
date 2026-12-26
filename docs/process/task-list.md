@@ -24,6 +24,22 @@ The rules below are checked by `./scripts/check-task-list.sh`, see "Checking the
 }
 ```
 
+This is a detailed entry.
+A backlog entry, written before the task is detailed, has `"verification": ""` and `"criteria": {}`, and no `depends_on`, see "Planning modes":
+
+```json
+{
+  "id": "T03",
+  "type": "feature",
+  "category": "api",
+  "behavior": "POST /cart/items with {product_id, quantity} returns 201",
+  "verification": "",
+  "criteria": {},
+  "state": "planned",
+  "evidence": ""
+}
+```
+
 A `bug` task that fixes a `failed` task has one more field, `fixes`, with the id of the failed task, for example `"fixes": "T03"`.
 
 - `id`: `T` and a number, never reused.
@@ -32,13 +48,16 @@ A `bug` task that fixes a `failed` task has one more field, `fixes`, with the id
   It decides the order of the work.
 - `behavior`: one observable outcome, written so a person can check it.
 - `verification`: the exact commands or steps that prove the behavior, see [verification.md](verification.md).
-- `criteria`: written by the planner, and read by the generator and the evaluator.
+  Empty in a backlog entry.
+- `criteria`: written by the planner in detail mode, and read by the generator and the evaluator.
+  `{}` in a backlog entry.
   - `acceptance`: what must be true for the task to count as done.
     Each item can be checked.
+    At most 5 items.
   - `scope`: what the task may touch, and what it must not touch.
   - `rubric`: what the evaluator judges beyond the acceptance items, such as the rules and the invariants that apply.
-  - None of the three lists is empty.
-- `depends_on`: optional.
+  - None of the three lists is empty in a detailed entry.
+- `depends_on`: optional, written in detail mode.
   The ids of tasks that must be done before this one starts.
   The planner lists every real dependency, and may omit the field when a task depends on nothing.
   A `failed` task that is fixed counts as done, see "A failed task that is fixed".
@@ -58,12 +77,12 @@ A task may depend only on tasks in the same category with a lower id, or in an e
 | #   | Category         | What belongs in it                                                                                                                       |
 | --- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | `foundation`     | See the list below the table. |
-| 2   | `operator`       | The mock operator: create payment (idempotent by reference), get and list payments, webhook sending with signing and retries, the scenarios. |
-| 3   | `api`            | The store API: top-ups with idempotency keys, the webhook receiver and its processing, order payment, paginated history.                  |
-| 4   | `reconciliation` | The shared decision function, the reconciliation run, the periodic job and its switch, recovered marking.                                 |
+| 2   | `operator`       | The mock operator: create payment (idempotent by reference), get and list payments, webhook sending with signing and retries, the scenarios, test-only controls, its reset. |
+| 3   | `api`            | The store API: top-ups with idempotency keys, the webhook receiver and its processing with the shared decision function, order payment with the test of the two $80 payments, paginated history. |
+| 4   | `reconciliation` | The reconciliation run, which reuses the shared decision function, the periodic job and its switch, recovered marking.                    |
 | 5   | `web`            | The one-page UI: balance, Add money, shop, history, reconciliation section, mock operator panel.                                         |
-| 6   | `integration`    | Tests and checks that cross parts: recovery after a dropped webhook, the two $80 payments, isolation of two buyers, restart.              |
-| 7   | `load`           | The optimization phase. It starts only when all categories before it are `done` and the load targets are defined.                        |
+| 6   | `integration`    | Tests and checks that cross parts: the headline race check and the other race checks, recovery after a dropped webhook, isolation of two buyers, restart. |
+| 7   | `load`           | The optimization phase. The load targets are defined in `docs/decisions/testing-and-delivery.md`. It starts only when all categories before it are `done`. |
 | 8   | `delivery`       | The README for reviewers and the next engineer, the headline check made runnable, and the handoff to the next engineer. See "Delivery tasks". |
 
 `foundation` holds:
@@ -71,7 +90,7 @@ A task may depend only on tasks in the same category with a lower id, or in an e
 - `.gitignore` and `.env.example`
 - Docker Compose, and how migrations and seed data run when the stack starts
 - the read-only database role `agent_readonly`, with a test that an INSERT with it fails
-- a separate test database, and a guard that refuses to run tests against a database that is not a test database, see `docs/decisions/testing-and-delivery.md`
+- one fixed test database, whose name ends with `_test`, and a guard that refuses to run tests against a database that is not a test database, see `docs/decisions/testing-and-delivery.md`
 - the documented reset command for the demo data
 - the shared winston logger with redaction
 - lint, type check, format check and test setup, with ESLint rules `no-console`, `no-debugger` and `no-warning-comments`
@@ -87,10 +106,26 @@ Rules for categories:
 - A cross-cutting test that belongs to one part goes in that part's category.
   `integration` is for tests that need several parts running together.
 
+## Planning modes
+
+The planner works in one of two modes, and the main chat names the mode in its request.
+
+- Backlog mode plans the whole backlog, one category at a time.
+  - The planner writes only `id`, `type`, `category` and `behavior`, with `state` `planned`, `"verification": ""`, `"criteria": {}` and empty `evidence`.
+  - Each `behavior` is one sentence of at most 30 words, with one observable outcome, and no criteria, edge cases, paths or config values.
+  - An observation of the evaluator is also added in backlog mode.
+- Detail mode details one task, just before it becomes `active`.
+  - The planner fills in `verification`, `criteria` and, if needed, `depends_on`, for that task only.
+  - `criteria.acceptance` has at most 5 items.
+  - The other fields of the entry do not change.
+  - A `bug` task that fixes a `failed` task is added and detailed in one run, because it is the next task.
+- A task is never set `active` while its `verification` or `criteria` is empty.
+
 ## Order of work
 
-- The main chat asks the planner for the tasks one category at a time, in the order of the table, until every category has its tasks.
+- The main chat asks the planner in backlog mode for the tasks one category at a time, in the order of the table, until every category has its tasks.
   Inside a category the planner adds the tasks in the order they must be built, so the ids follow that order.
+- Before the main chat sets the next task `active`, it asks the planner in detail mode to detail that task.
 - The next task is picked in this order:
   1. A task that is `active` or `in_review`.
   2. A `bug` task that was planned to fix a `failed` task, the lowest id first.
@@ -123,7 +158,11 @@ The main chat writes it with commands that were really run, and only then starts
 
 `./scripts/check-task-list.sh` checks `task-list.json`.
 It checks the fields, the categories, the states and their evidence, that at most one task is `active` or `in_review`, that `fixes` and `depends_on` point to real tasks, and that a started task has its dependencies done.
-It also compares the file with the last commit: an old entry is never deleted, only `state` and `evidence` may change, and a state change must be an allowed transition.
+It checks that a task that is not `planned` has its `verification` and `criteria` filled in, that `criteria.acceptance` has at most 5 items, and that `behavior` has at most 30 words.
+It also compares the file with the last commit: an old entry is never deleted, only `state` and `evidence` may change, and the new state must be reachable from the old one by a chain of allowed transitions.
+Commits happen only when a task passes, so a task may move several steps between two commits, for example from `planned` to `done`.
+A `done`, `failed` or `cancelled` task never changes state again.
+The one exception is detail mode: a `planned` entry with an empty `verification` and `criteria` may get them filled in once, together with `depends_on`.
 The main chat runs it after every change of the file, and the planner's work is checked with it before the loop goes on.
 
 ## UI tasks
@@ -216,8 +255,9 @@ A `failed` task counts as done when a `bug` task whose `fixes` points to it is `
 
 ## Who changes what
 
-- The planner only adds entries, always as `planned` with empty `evidence`, and with `criteria` filled in.
-  It never deletes or changes an entry.
+- The planner adds entries, always as `planned` with empty `evidence`.
+  In detail mode it also fills in `verification`, `criteria` and `depends_on` of one `planned` entry whose `verification` and `criteria` are empty.
+  It never deletes an entry, and never changes anything else.
 - The main chat changes `state` and `evidence`, and nothing else in an entry.
   It never changes a `failed` task to `done`.
 - The generator and the evaluator do not edit the file.

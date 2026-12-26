@@ -16,7 +16,8 @@ To view it, run `python3 -I -m http.server --bind localhost` inside laptop-dark/
 
 ## Layout
 One page, content width up to 1400px, three columns on a laptop.
-- Header across the top: title "Demo store", the steps "1. Add money, 2. Buy an item, 3. Check the history", a theme toggle, and the available balance in large type.
+- Header across the top: title "Demo store", the steps "1. Add money, 2. Buy an item, 3. Check the history", and the available balance in large type.
+  The design also has a theme toggle, which is not built, see "Differences from product.md".
 - Left column (360px): Add money, then Shop.
 - Middle column (flexible): History.
 - Right column (300px): Reconciliation, then Mock operator.
@@ -51,7 +52,7 @@ Each section has a tinted header with an icon and a short subtitle.
   A Load more button at the bottom, and "No older operations" when everything is loaded.
   Empty state: "No operations yet. Top up to get started."
 - Reconciliation: a Run reconciliation button, a switch "Run every 30 seconds" with an On or Off label, and a list of runs such as "Run at 12:03, 1 recovered: Top-up $50.00".
-- Mock operator: collapsible, with the choice "What happens to the next top-up?" (Webhook delivered, Webhook delayed, Webhook dropped, Payment failed) and a "Delay, seconds (delayed only)" field, default 5.
+- Mock operator: collapsible, with the choice "What happens to new top-ups?" (Webhook delivered, Webhook delayed, Webhook dropped, Payment failed) and a "Delay, seconds (delayed only)" field, default 5.
 
 ## Status badges
 Every badge has an icon and a label, so color is never the only signal.
@@ -65,15 +66,19 @@ Every badge has an icon and a label, so color is never the only signal.
 - Font: IBM Plex Sans, weights 400 to 700, tabular numbers for money.
   It loads from Google Fonts when online, and falls back to the system font offline.
 - Dark theme: page #232741, surface #2e3354, text #f5f6fd.
-- Light theme: page #eef0fa, surface #ffffff, text #1b1f3b.
+  Only the dark theme is built.
+- Light theme in the design, not built: page #eef0fa, surface #ffffff, text #1b1f3b.
 - Header: gradient from #312e81 to #6d28d9.
 - Cards: 14px radius, 3px colored bottom border on the section header.
 - Controls are at least 44px high, with a visible focus outline.
 - Balance and results use aria-live so screen readers announce changes.
 
-## Differences from product.md (to decide)
+## Differences from product.md (decided)
+There are five differences, and each is decided.
 1. The design has a light and dark theme toggle. product.md does not ask for themes.
+   The toggle is not built, and the UI has only the dark theme.
 2. The header shows a three-step hint. product.md does not mention it.
+   The hint is kept.
 3. The screenshot shows the amount as 50,00 with a comma, while all other money uses a dot.
    The UI must show USD with a dot and two decimals everywhere.
 4. The design shows only the latest reconciliation run as a text line. product.md asks for the list of recovered operations, so each run line must name what was recovered.

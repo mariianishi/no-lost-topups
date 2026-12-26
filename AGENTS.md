@@ -98,14 +98,20 @@ Before the project has a `package.json`, the items that need code are skipped, a
   Query it with the `agent_readonly` role, and never run INSERT, UPDATE, DELETE, TRUNCATE, DROP, or ALTER against it by hand.
 - Do not fix wrong data by editing it.
   Report it, and let a `bug` task fix it with a code change or a migration, through the loop.
-- Tests write only to their own test database.
+- Tests write only to the one fixed test database, whose name ends with `_test`.
 - Resetting the demo data uses the documented reset command, and asks first.
 
 ### Git
 - Work for a category goes on its own branch, named `feat/<category>`, for example `feat/foundation`.
   Create it from `main`, the base branch.
   A `bug` task for a failed task goes on the branch of the failed task.
-- One commit per `done` task, made by the main chat when the task is set `done`.
+- One commit per task that passes, made by the main chat when the task is set `done`.
+  The commit holds everything of that task together: code, tests, docs and `task-list.json`.
+- Never commit work that is `failed` or `blocked`.
+- A `failed` task and the `bug` task that fixes it are committed together, in one commit, only when the fix passes.
+  The message names both ids, for example `fix: T07 and T22 retry the operator call on a timeout`.
+- Never discard uncommitted changes, for example with `git checkout -- <file>`, `git restore`, `git reset --hard` or `git stash drop`.
+  Work that is not committed yet is the only copy of that work.
 - The handoff is committed last, in its own commit.
 - Never commit implementation work on the base branch, and never merge a branch yourself.
   The user merges.
@@ -167,20 +173,27 @@ It runs the loop, passes each report to the next agent, sets the `state` in `tas
 Each role is a subagent, defined in `.claude/agents/`.
 The main chat passes each report to the next agent, including the planner's criteria and rubric.
 
-1. The main chat plans the backlog first.
-   It asks the planner for one category at a time, in the order in [task-list.md](docs/process/task-list.md#categories), and the planner adds the tasks of that category to `task-list.json` with state `planned`.
+The planner works in two modes, see "Planning modes" in [task-list.md](docs/process/task-list.md#planning-modes).
+
+1. The main chat plans the backlog first, with the planner in backlog mode.
+   It asks the planner for one category at a time, in the order in [task-list.md](docs/process/task-list.md#categories), and the planner adds the tasks of that category to `task-list.json` with state `planned`, and with only `id`, `type`, `category` and `behavior` filled in.
    Then the main chat shows the requirements table, see "Planning" in the Rules.
    Later, a failed task gets a new `bug` task from the planner.
-2. The main chat picks the next task by the "Order of work" in [task-list.md](docs/process/task-list.md#order-of-work), sets it `active`, and the generator implements it.
+2. The main chat picks the next task by the "Order of work" in [task-list.md](docs/process/task-list.md#order-of-work).
+   It asks the planner in detail mode to fill in `verification` and `criteria` for that task only, and runs `./scripts/check-task-list.sh`.
+   Then it sets the task `active`, and the generator implements it.
 3. When the generator reports it is finished, the main chat checks `git diff --stat` against the generator's scope and the task's `criteria.scope`.
    It updates the docs that the generator listed, with commands that were really run.
    Then it sets the task `in_review`, and the evaluator checks it.
 4. If the evaluator finds an error or a bug, it writes an error report, in the format in `.claude/agents/evaluator.md`.
    The main chat sets the task `failed`, with the error report as evidence, and passes the report to the planner.
-5. The planner plans the fix, adds it as a new `bug` task with `fixes` pointing to the failed task, and the loop starts again.
+   It commits nothing, and keeps the uncommitted work of the failed task for the fix.
+5. The planner plans the fix, adds it as a new `bug` task with `fixes` pointing to the failed task, in detail mode, because it is the next task, and the loop starts again.
    When that `bug` task is `done`, the failed task counts as done, and its state stays `failed`.
-6. When the evaluator passes the task, the main chat writes the evidence and sets the task `done`, and commits with a message in the form `type: subject`.
-7. The main chat passes each observation of the evaluator to the planner, who plans it as its own task.
+6. When the evaluator passes the task, the main chat writes the evidence and sets the task `done`.
+   It commits the code, tests, docs and `task-list.json` of the task in one commit, with a message in the form `type: subject`, see "Git" in the Rules.
+   For a `bug` task that fixes a failed task, the commit also holds the failed task, and the message names both ids.
+7. The main chat passes each observation of the evaluator to the planner, who adds it as its own task in backlog mode.
 8. After every change of `task-list.json`, the main chat runs `./scripts/check-task-list.sh`.
 9. The main chat notes in the handoff which agent session worked on which task, so the user can name the export file of each agent.
 

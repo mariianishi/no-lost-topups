@@ -4,7 +4,7 @@
 # Usage: ./scripts/check-task-list.sh [base-ref]
 #   base-ref  git ref to compare with, default HEAD.
 #             It checks that old entries were not deleted or rewritten,
-#             and that every state change is an allowed transition.
+#             and that every state change is reachable by allowed transitions.
 #
 # Needs: jq, git. Exit code 0 means no problem found, 1 means problems were printed.
 
@@ -39,8 +39,18 @@ problems="$(jq -r --argjson base "$base_json" '
     "failed":    [],
     "cancelled": []
   }[$from];
+  # States reachable from $from in one or more allowed steps.
+  # Commits happen only when a task passes, so the file may move several steps since the last commit.
+  def reachable($from):
+    {seen: [], todo: allowed($from)}
+    | until(.todo | length == 0;
+        .todo[0] as $s | .todo |= .[1:]
+        | if (.seen | index($s)) != null then . else .seen += [$s] | .todo += allowed($s) end)
+    | .seen;
   def nonempty_string: type == "string" and (gsub("\\s"; "") | length) > 0;
   def nonempty_list: type == "array" and length > 0 and all(.[]; nonempty_string);
+  # A backlog entry is not detailed yet: empty verification, empty criteria, no depends_on.
+  def is_backlog: .verification == "" and .criteria == {} and (has("depends_on") | not);
 
   # A task counts as done when it is done, or failed and fixed by a done bug task (chain followed).
   def counts_done($all; $id):
@@ -67,12 +77,19 @@ problems="$(jq -r --argjson base "$base_json" '
           (if ($e.type? | IN(types[])) | not then "\($id): invalid type" else empty end),
           (if ($e.category? | IN(categories[])) | not then "\($id): invalid category" else empty end),
           (if ($e.state? | IN(states[])) | not then "\($id): invalid state" else empty end),
-          (if ($e.behavior? | nonempty_string) | not then "\($id): behavior is empty" else empty end),
-          (if ($e.verification? | nonempty_string) | not then "\($id): verification is empty" else empty end),
+          (if ($e.behavior? | nonempty_string) | not then "\($id): behavior is empty"
+           elif ($e.behavior | [splits("\\s+")] | map(select(length > 0)) | length) > 30
+             then "\($id): behavior has more than 30 words" else empty end),
           (if ($e.criteria? | type) != "object" then "\($id): criteria must be an object"
+           elif $e.state? == "planned" and ($e | is_backlog) then empty
+           elif $e.state? == "planned" and ($e.verification? == "" or $e.criteria? == {})
+             then "\($id): a planned task has both verification and criteria empty (backlog) or both filled in (detailed)"
            else
-             ("acceptance","scope","rubric") as $k
-             | if ($e.criteria[$k]? | nonempty_list) | not then "\($id): criteria.\($k) is empty or not a list of strings" else empty end
+             (if ($e.verification? | nonempty_string) | not then "\($id): verification is empty" else empty end),
+             (("acceptance","scope","rubric") as $k
+              | if ($e.criteria[$k]? | nonempty_list) | not then "\($id): criteria.\($k) is empty or not a list of strings" else empty end),
+             (if ($e.criteria.acceptance? | type) == "array" and ($e.criteria.acceptance | length) > 5
+                then "\($id): criteria.acceptance has more than 5 items" else empty end)
            end),
           (if ($e.evidence? | type) != "string" then "\($id): evidence must be a string"
            elif ($e.state? | IN("planned","active","in_review")) and ($e.evidence | length) > 0
@@ -108,12 +125,16 @@ problems="$(jq -r --argjson base "$base_json" '
         if $n == null then "\($b.id): was deleted, entries are never deleted"
         else
           (
-            ( ($b | del(.state, .evidence)) != ($n | del(.state, .evidence)) )
+            # Detail mode may fill in verification, criteria and depends_on of a planned backlog entry, once.
+            (if $b.state == "planned" and ($b | is_backlog)
+               then ["state","evidence","verification","criteria","depends_on"]
+               else ["state","evidence"] end) as $free
+            | ( ($b | delpaths($free | map([.]))) != ($n | delpaths($free | map([.]))) )
             as $changed
-            | if $changed then "\($b.id): fields other than state and evidence changed" else empty end
+            | if $changed then "\($b.id): fields other than \($free | join(", ")) changed" else empty end
           ),
-          (if $b.state != $n.state and (allowed($b.state) | index($n.state)) == null
-             then "\($b.id): state changed from \($b.state) to \($n.state), which is not allowed" else empty end),
+          (if $b.state != $n.state and (reachable($b.state) | index($n.state)) == null
+             then "\($b.id): state changed from \($b.state) to \($n.state), which no chain of allowed transitions reaches" else empty end),
           (if $b.state == $n.state and $b.evidence != $n.evidence and ($b.state | IN("failed","done","cancelled"))
              then "\($b.id): evidence of a \($b.state) task must not change" else empty end)
         end
