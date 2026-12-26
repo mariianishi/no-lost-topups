@@ -233,5 +233,25 @@
     "criteria": {},
     "state": "planned",
     "evidence": ""
+  },
+  {
+    "id": "T22",
+    "type": "bug",
+    "category": "foundation",
+    "behavior": "After adding a passing test to the API or mock operator, pnpm run typecheck passes, and an Error passed to logger.error is logged with its message and stack.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T23",
+    "type": "chore",
+    "category": "foundation",
+    "behavior": "Low priority: in fresh clones, apps importing the shared package typecheck and lint without building, the debug-code grep runs in zsh, and failing app scripts show no node_modules warning.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
   }
 ]
