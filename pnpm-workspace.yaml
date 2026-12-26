@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Versions of the dependencies that more than one package declares.
+catalog:
+  '@types/node': ^26.6.12
+  # typescript-eslint supports TypeScript below 6.1.
+  typescript: ~6.0.3
+  vitest: ^5.1.2

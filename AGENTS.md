@@ -143,14 +143,35 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - `docs/process/readme-outline.md`: the approved outline of the README, for the `delivery` task.
 
 ## Run and verify
-Not written yet, because the project is not scaffolded.
-The task that scaffolds the project is not `done` until this section is filled in with real commands that were run, never commands from memory.
-Fill in:
-- how to install, start, and stop the stack, and the ports and URLs of the web app, the API, and the mock operator
-- how to run static checks, the unit and integration tests, and a single test
-- how to run the end-to-end check, and how to drive the UI in a browser
-- how to reset the database and the mock operator to a clean state
-- how to read logs, and the common failures with their fixes
+The tooling is scaffolded, but there is no stack to run yet.
+Every command here was run from the repository root.
+The Node and pnpm versions are pinned in the root `package.json`.
+
+Install:
+- `./init.sh` checks the tools and installs from the lockfile.
+  It starts nothing yet, because there is no compose file.
+- `pnpm install` installs after a dependency change.
+
+Static checks:
+- `pnpm run build`
+- `pnpm run typecheck`
+- `pnpm run lint`
+- `pnpm run format:check`
+- `./scripts/check-task-list.sh`
+
+Tests:
+- `pnpm test` runs the whole suite, which has unit tests only for now.
+- `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
+
+Logs come from the shared logger in `packages/shared`, as JSON lines on stdout.
+The code reads no environment variable yet, so there is no `.env.example`.
+
+Not available yet, and added by the task that creates it, with commands that were run:
+- starting and stopping the stack, and the ports and URLs of the web app, the API, and the mock operator
+- integration tests
+- the end-to-end check, and driving the UI in a browser
+- resetting the database and the mock operator to a clean state
+- reading the logs of the running services, and the common failures with their fixes
 - the environment variables, and where their values come from
 
 When the README exists, this section links to it and does not repeat its commands.

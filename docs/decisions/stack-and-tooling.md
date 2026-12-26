@@ -41,13 +41,15 @@ Rejected: `chrome-devtools-axi` only (not repeatable, not part of the suite).
 Decision: the root `package.json` sets `packageManager` (pnpm) and `engines` (Node) to the versions the scaffold task installs and runs with.
 Why: `./init.sh` and the next engineer then use the same versions that were tested.
 
-## Updated 2026-12-25: Logging: winston, JSON, no secrets
+## Updated 2026-12-26: Logging: winston, JSON, no secrets
 Decision: all logs go through one winston logger module, as JSON lines.
 Every line has a timestamp, a level, a message, and fields such as event_id, topup_id, order_id, buyer_id, reconciliation_run_id, duration_ms, and count.
 Never logged: the webhook signature, the shared secret, passwords, tokens, authorization headers, connection strings, and the contents of the environment.
 Notes:
 - The logger has a redaction format that replaces the value of any field with a sensitive name (signature, secret, password, token, authorization, cookie, anything ending in url that holds credentials) with "[redacted]".
   It runs for every transport, so one forgotten call cannot leak.
+- Redaction goes by field name and leans toward hiding, so a harmless field such as `token_count` is redacted too.
+  A secret inside free text, such as the message, is not found.
 - A rejected webhook logs the reason and the event id, and never the signature value.
 - Code logs fields it chose, and never a whole request, header set, or environment object.
 - A test checks that a log call carrying a secret, a signature, a password, and a connection string writes none of them.
@@ -57,11 +59,16 @@ Why: JSON lines can be searched and counted, and the optimization phase starts f
 Redaction in the logger protects even when a call is written carelessly.
 Rejected: `console.log` (no structure, no redaction), redacting by hand at each call site (one miss leaks a secret).
 
-## 2026-12-26 Every service in Compose, migrations as a separate step
-Decision: Docker Compose runs Postgres, the store API, the mock operator and the web app from the first foundation task, and each service has a health check.
+## Updated 2026-12-26: Every service in Compose, migrations as a separate step
+Decision: Docker Compose runs Postgres, the store API, the mock operator and the web app from the database task of the foundation (T02), not from the tooling task before it, and each service has a health check.
 `./init.sh` runs the migrations and the seed as a separate step, after Postgres is healthy and before it waits for the other services.
 Why: every later task can test against the real stack, and `docker compose up --wait` then waits only for long-running services, so a one-shot migrate container cannot make it fail.
 Rejected: a one-shot `migrate` service in Compose (`--wait` can treat its exit as a failure), migrations inside the API process at startup (a failed migration would only show as an unhealthy API).
+
+## 2026-12-26 TypeScript 6.0
+Decision: TypeScript is pinned to `~6.0.3` in the pnpm catalog, although 7.1 exists.
+Why: `typescript-eslint` supports TypeScript below 6.1 only, and typed lint rules matter more than the newest compiler.
+Rejected: TypeScript 7 without typed linting.
 
 ## 2026-12-26 Store API endpoint names
 Decision: the store API uses `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST /reconciliation/runs`, `GET /reconciliation/runs`, and `GET` and `PUT /reconciliation/schedule`.

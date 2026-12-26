@@ -4,10 +4,35 @@
     "type": "chore",
     "category": "foundation",
     "behavior": "After pnpm install in a fresh clone, the build, typecheck, lint, format check and test commands all pass, and a log call carrying a secret writes it redacted.",
-    "verification": "",
-    "criteria": {},
-    "state": "planned",
-    "evidence": ""
+    "verification": "Stage 1, static checks, in the repository:\n`pnpm install --frozen-lockfile`, `pnpm run build`, `pnpm run typecheck`, `pnpm run lint` and `pnpm run format:check` each exit 0, and the last four print no warning.\n`./scripts/check-task-list.sh` exits 0.\nThe debug-code grep of the Session Exit Checklist in AGENTS.md prints nothing.\n\nStage 2, automated tests:\n`pnpm test` exits 0 with 0 failed and 0 skipped tests.\n`pnpm exec vitest run packages/shared/src/logger.test.ts` exits 0 and runs the redaction tests.\n\nStage 3, end-to-end check. Docker Compose is n/a because no compose file exists yet (T02), and a browser test is n/a because Playwright is not set up yet (T04). The fresh clone check runs:\na) Make a new empty directory in the scratchpad, called CLONE here. From the repository root run `git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | tar -xf - -C \"$CLONE\"`.\nb) In CLONE: `pnpm install --frozen-lockfile && pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm test` exits 0.\nc) In CLONE: `node --input-type=module -e \"const { logger } = await import('./packages/shared/dist/logger.js'); logger.info('smoke', { event_id: 'evt-1', secret: 'marker-secret', signature: 'marker-signature', password: 'marker-password', database_url: 'postgres://app:marker-db@localhost:5432/store' })\"` prints exactly one JSON line with `event_id` `evt-1`, `[redacted]` for the other four fields, and no `marker-` text.\nd) In CLONE, add one probe at a time and remove it before the next:\n- `packages/shared/src/zz-probe.ts` with the lines `console.log('x')`, `debugger`, `// TODO x`, `export {}`: `pnpm run lint` exits non-zero and names no-console, no-debugger and no-warning-comments.\n- `apps/web/src/Probe.vue` with `<script setup lang=\"ts\">console.log('x')</script>`: `pnpm run lint` exits non-zero and names no-console.\n- the same file with `const n: number = 'a'` in the script: `pnpm run typecheck` exits non-zero and names Probe.vue.\n- `apps/api/src/zz-probe.ts` with `export const n: number = 'a'`: `pnpm run typecheck` exits non-zero and names zz-probe.ts. Repeat in `apps/operator/src` and `packages/shared/src`.\n- `apps/api/src/zz-probe.ts` with `export const   n=1`: `pnpm run format:check` exits non-zero and names zz-probe.ts.\n- `packages/shared/src/zz-probe.test.ts` with `import { expect, test } from 'vitest'` and `test('probe', () => expect(1).toBe(2))`: `pnpm test` exits non-zero and names the probe.\ne) Delete CLONE.",
+    "criteria": {
+      "acceptance": [
+        "Code check: in a fresh clone copy (verification stage 3a), `pnpm install --frozen-lockfile`, `pnpm run build`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check` and `pnpm test`, run in this order, each exit 0, the last five print no warning, and the tests have 0 failed and 0 skipped.",
+        "Code check: in that copy, `console.log`, `debugger` and `// TODO x` in a `.ts` probe make `pnpm run lint` exit non-zero naming `no-console`, `no-debugger` and `no-warning-comments`, and `console.log` in a `.vue` probe also makes it exit non-zero.",
+        "Code check: in that copy, a type error in a `.ts` probe in `apps/api`, `apps/operator` or `packages/shared`, or in a `.vue` probe in `apps/web`, fails `pnpm run typecheck`, a badly formatted file fails `pnpm run format:check`, and a failing test fails `pnpm test`.",
+        "Unit test in `packages/shared/src/logger.test.ts`: fields `secret`, `webhookSecret`, `signature`, `password`, `token`, `Authorization`, `cookie`, `database_url` and `connection_string` (URLs with a password), and `authorization` nested in an object and in an array, are each written as `[redacted]`, with no raw value in the output.",
+        "Unit test: `logger.info('topup', { event_id: 'evt-1', amount_cents: 5000, operator_url: 'http://operator:3001/payments' })` writes exactly one line that parses as JSON with a `timestamp`, `level` `info`, `message` `topup` and those three values unchanged."
+      ],
+      "scope": [
+        "In: root configuration (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, TypeScript, ESLint, Prettier and Vitest configs and their ignore files), and additions to `.gitignore`.",
+        "In: the workspace packages `apps/api`, `apps/operator`, `apps/web` and `packages/shared`, the apps as minimal skeletons that build and typecheck (the web app a Vue and Vite placeholder), and in `packages/shared` the winston logger, exported as `logger` from `src/logger.ts`, with its test.",
+        "In: `.env.example` only if the code of this task reads an environment variable, and `Run and verify` in `AGENTS.md`, written by the main chat and not by the generator.",
+        "Out: Docker Compose, Dockerfiles, database, migrations, seed data, `agent_readonly`, the test database guard and the reset command (T02), the ledger (T03), Playwright, `test:e2e` and the page load check (T04).",
+        "Out: HTTP servers and endpoints, shared types and schemas, UI beyond the placeholder, and `init.sh`, `scripts/check-task-list.sh`, `.claude/`, `permissions.md`, `handoff/`, `docs/` and `task-list.json`."
+      ],
+      "rubric": [
+        "There is one logger module, it writes JSON lines, and redaction is a format of the logger itself, so it applies to every transport and not to single call sites.",
+        "Redaction matches sensitive names regardless of letter case, does not change the object the caller passed, and keeps the other fields of nested objects and arrays.",
+        "The logger tests read what the real logger writes, not only the result of a redaction function, use test-only values, and run once from source, not again from `dist`.",
+        "Root scripts are named `build`, `typecheck`, `lint`, `format:check` and `test`, each covers every package that has files to check, TypeScript is strict, lint fails on any warning, and no check is silenced with a disable comment or a skipped test.",
+        "`packageManager` is pnpm 11.1.0 and `engines` pins Node 26, the lockfile is part of the change, and any dependency build script is allowed by name, with no pnpm safety check turned off.",
+        "Each package declares only dependencies this task uses, so no Hono, postgres.js, ArkType, neverthrow or Playwright yet.",
+        "ESLint and Prettier leave `docs/`, `.claude/`, `handoff/`, Markdown files and `task-list.json` alone, and none of them is reformatted by the generator.",
+        "`Run and verify` in `AGENTS.md` gives the install, build, static check, test and single test commands, each really run, and says that the stack, end-to-end check and reset do not exist yet."
+      ]
+    },
+    "state": "done",
+    "evidence": "Stage 1 pass: pnpm install --frozen-lockfile, pnpm run build, typecheck, lint and format:check each exit 0 with no warnings; ./scripts/check-task-list.sh: valid (21 entries); debug-code grep (quoted --include patterns) found nothing.\nStage 2 pass: pnpm test 24 passed, 0 failed, 0 skipped; pnpm exec vitest run packages/shared/src/logger.test.ts 24 passed.\nStage 3 pass: Docker Compose n/a, no compose file until T02; browser test n/a, no Playwright until T04. In a fresh copy install, build, typecheck, lint, format:check and test exit 0; a node -e log call wrote one JSON line with secret, signature, password and database_url as [redacted]; each lint, type, format and failing-test probe failed its command."
   },
   {
     "id": "T02",

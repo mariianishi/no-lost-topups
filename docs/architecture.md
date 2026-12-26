@@ -42,7 +42,7 @@ Flows:
     apps/web/        one-page UI
     apps/api/        store API
     apps/operator/   mock payment operator
-    packages/shared/ shared types and schemas
+    packages/shared/ shared logger, types and schemas
     scripts/         helper scripts, such as check-task-list.sh
     init.sh          installs, starts the stack, waits until it is healthy
     docker-compose.yml
