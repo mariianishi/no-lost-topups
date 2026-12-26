@@ -19,7 +19,7 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-26 13:08
+2026-12-26 13:15
 
 ## Done
 
@@ -27,6 +27,9 @@ The user needs it to say which export file belongs to which agent.
   It is committed as `chore: scaffold the workspace, tooling and redacting logger`.
 - Filled in "Run and verify" in `AGENTS.md` with what exists today.
 - Planned T22 (`bug`) and T23 (low-priority `chore`) from T01's evaluation, committed as `docs: plan follow-up tasks`.
+- Changed the harness: serious findings of an evaluation become one `bug` task without asking, minor ones are listed here, and a planned `bug` task runs before every other planned task.
+- Detailed T22 so that it holds every serious finding, and cancelled T23, which it replaces.
+- Fixed `scripts/check-task-list.sh`, which did not allow cancelling a task that was never detailed.
 - The Session Exit Checklist passed: build, typecheck, lint, format check, 24 tests, task list check, debug-code grep, `./init.sh`, and no env file tracked.
 
 ## In Progress
@@ -37,14 +40,21 @@ The commits are on `feat/foundation`, not pushed and not merged.
 
 ## Next Steps
 
-1. Run T22 first, before T02. The user decided this.
-   The "Order of work" in `docs/process/task-list.md` would pick T02, so follow this line instead.
-2. In T22's detail, add a criterion that logging an Error's message and stack writes no secret and no connection string, because both can sit inside that text.
+1. Run T22 before T02.
+   It is a `bug` task, so the "Order of work" in `docs/process/task-list.md` picks it first, and it is already detailed.
+   Before its generator starts, ask the user to approve:
+   - declaring `@types/node` or `vitest`, already in the catalog, in `apps/api` and `apps/operator`
+   - updating the logging decision in `docs/decisions/stack-and-tooling.md`, because only secrets with a recognisable shape can be found in Error text
+   - the T22 commands that are not on the allow list: the copy with `tar`, `node -e`, running the built probe files, writing probes, and deleting `dist` and the copies in the scratchpad
+   Not covered by T22: whether `pnpm test` needs a build when an app test imports the shared package.
+2. Do not push any code until T22 is `done`.
 3. Then run T02.
    Start Docker first, because the daemon was not running in this session.
    T02's detail adds all four Compose services with health checks, see `docs/decisions/stack-and-tooling.md`.
-4. T23 is low priority.
-   Run it after the `integration` tasks and before `load`, because `load` waits for every earlier task to be done.
+
+## Minor Findings
+
+- Failing api and operator scripts also print a misleading pnpm `node_modules missing` warning (from T01's evaluation).
 
 ## Agent Sessions
 
@@ -53,6 +63,7 @@ The commits are on `feat/foundation`, not pushed and not merged.
 - T01, generator: `ad35edde40d1554d6`
 - T01, evaluator: `ab14ecd508f0961f1`
 - T22 and T23, planner (backlog mode): `a3bbc8e1c4df7dbdb`
+- T22, planner (detail mode): `a5d286ad0a2be3f0d`
 
 The agent runs that planned the backlog in an earlier session were not recorded here.
 
@@ -61,11 +72,14 @@ The agent runs that planned the backlog in an earlier session were not recorded 
 Decided by the user on 2026-12-26:
 - Docker Compose starts in T02, not in T01.
 - Adding the T01 dependencies was approved.
-- The findings of T01's evaluation are grouped: one `bug` task (T22) and one low-priority `chore` (T23).
-  This replaces "one task per observation" for these findings.
+- Code is not pushed until the bugs in T22 are fixed.
+- The serious findings of T01's evaluation are all in T22, and T23 is cancelled.
+  The minor one is under **Minor Findings**.
+- How findings are sorted, the limit of 2 new `bug` tasks in one run, and the order of work changed, see "Work" in the Rules in `AGENTS.md`.
 - The missing favicon gets no task.
   Do not plan it again.
 - T22 runs before T02.
+- A cancelled task that was never detailed may keep empty `verification` and `criteria`.
 
 Also decided in this session:
 - TypeScript is pinned to `~6.0.3`, and log redaction goes by field name, see `docs/decisions/stack-and-tooling.md`.
@@ -89,7 +103,7 @@ Still valid from earlier sessions:
 - Commands that agents may run are listed in `permissions.md`, and anything else needs asking.
   `.claude/settings.json` applies the same lists, so keep them in sync.
 - Every task has a `category`: foundation, operator, api, reconciliation, web, integration, load, delivery, in that order.
-  A `bug` task for a failed task goes first.
+  A planned `bug` task runs before other planned tasks.
 - A session can finish only when the Session Exit Checklist in `AGENTS.md` is fully checked.
 - The handoff lives in `handoff/`.
   Only the main chat writes it, and the other agents read it for context.
@@ -114,7 +128,7 @@ Still valid from earlier sessions:
 - End-to-end tests use Playwright, and `chrome-devtools-axi` is for the visual comparison, at 1366 x 768.
 - The scopes of the roles are conventions.
   The main chat checks `git diff --stat`, `git status` and the validator after each agent run.
-- A finding outside the task becomes its own `bug` or `chore` task.
+- A finding outside the task is sorted as serious or minor, see "Findings outside the task" in `docs/process/task-list.md`.
   Red lint, type check, format check and tests are fixed inside the current task.
 - Every session removes the temporary files it made.
 - The rounds of a task are counted along the whole chain of `fixes` links, and the third failed round blocks the task.
