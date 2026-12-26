@@ -52,4 +52,4 @@ For a task in the `delivery` category, stage 3 is the README check.
 - Any stage fails:
   - The evaluator reports an error report, in the format in `.claude/agents/evaluator.md`.
   - The main chat sets `state` to `failed`, see [task-list.md](task-list.md).
-- The observations of a passed or failed task go to the planner as new tasks, see [task-list.md](task-list.md).
+- The observations of a passed or failed task are sorted, see "Findings outside the task" in [task-list.md](task-list.md#findings-outside-the-task).

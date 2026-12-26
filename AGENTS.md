@@ -55,7 +55,16 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - A bug task starts by reproducing the bug end to end, as an end user would see it.
 - Fix lint errors, failing tests, and flaky tests when you see them, even if another change caused them.
 - Any other problem found outside the task is not fixed inside it.
-  The evaluator lists it as an observation, and the planner plans it as its own `bug` or `chore` task, see "Findings outside the task" in [task-list.md](docs/process/task-list.md#findings-outside-the-task).
+  The evaluator lists it as an observation, and the main chat sorts it, see "Findings outside the task" in [task-list.md](docs/process/task-list.md#findings-outside-the-task):
+  - Serious: it breaks a check or a test, breaks a money rule, or blocks a later task.
+    All serious findings of one evaluator report go into one `bug` task.
+  - Minor: everything else.
+    It gets no task, and is listed in the handoff.
+- The main chat does not ask the user before adding a `bug` task for serious findings.
+  It names each new task in its report.
+- A run is one session of the main chat.
+  If a run would produce more than 2 new `bug` tasks, fixes for failed tasks included, stop and ask the user before adding the third.
+- A planned `bug` task runs before every other planned task, see "Order of work" in [task-list.md](docs/process/task-list.md#order-of-work).
 - The scopes of the roles are conventions, not enforced by the harness.
   After each agent run, the main chat checks `git diff --stat` and `git status` against the scope of the role, and `./scripts/check-task-list.sh` after any change of `task-list.json`.
 - Keep temporary files out of the repository: use the scratchpad directory, and delete what you made for a task when the task is finished.
@@ -214,7 +223,9 @@ The planner works in two modes, see "Planning modes" in [task-list.md](docs/proc
 6. When the evaluator passes the task, the main chat writes the evidence and sets the task `done`.
    It commits the code, tests, docs and `task-list.json` of the task in one commit, with a message in the form `type: subject`, see "Git" in the Rules.
    For a `bug` task that fixes a failed task, the commit also holds the failed task, and the message names both ids.
-7. The main chat passes each observation of the evaluator to the planner, who adds it as its own task in backlog mode.
+7. The main chat sorts the observations of the evaluator, see "Work" in the Rules.
+   It passes the serious ones to the planner, who adds and details one `bug` task for them.
+   It lists the minor ones in the handoff.
 8. After every change of `task-list.json`, the main chat runs `./scripts/check-task-list.sh`.
 9. The main chat notes in the handoff which agent session worked on which task, so the user can name the export file of each agent.
 
@@ -222,6 +233,7 @@ Stop the loop and ask the user, and set the task `blocked` with the reason:
 
 - after 3 failed rounds in the same chain of `fixes` links, see "Rounds" in [task-list.md](docs/process/task-list.md#rounds)
 - when a check cannot be run
+- before a third new `bug` task in one run
 
 The states and their rules are in [task-list.md](docs/process/task-list.md).
 

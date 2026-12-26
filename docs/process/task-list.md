@@ -47,6 +47,7 @@ A `bug` task that fixes a `failed` task has one more field, `fixes`, with the id
 - `category`: one of the categories below.
   It decides the order of the work.
 - `behavior`: one observable outcome, written so a person can check it.
+  The one exception is a `bug` task for serious findings, which may name several outcomes.
 - `verification`: the exact commands or steps that prove the behavior, see [verification.md](verification.md).
   Empty in a backlog entry.
 - `criteria`: written by the planner in detail mode, and read by the generator and the evaluator.
@@ -71,7 +72,7 @@ A `bug` task that fixes a `failed` task has one more field, `fixes`, with the id
 ## Categories
 
 Every task has one category.
-The categories are in the order the work is done.
+The categories are in the order the work is done, except that a planned `bug` task runs first, see "Order of work".
 A task may depend only on tasks in the same category with a lower id, or in an earlier category.
 
 | #   | Category         | What belongs in it                                                                                                                       |
@@ -113,12 +114,11 @@ The planner works in one of two modes, and the main chat names the mode in its r
 - Backlog mode plans the whole backlog, one category at a time.
   - The planner writes only `id`, `type`, `category` and `behavior`, with `state` `planned`, `"verification": ""`, `"criteria": {}` and empty `evidence`.
   - Each `behavior` is one sentence of at most 30 words, with one observable outcome, and no criteria, edge cases, paths or config values.
-  - An observation of the evaluator is also added in backlog mode.
 - Detail mode details one task, just before it becomes `active`.
   - The planner fills in `verification`, `criteria` and, if needed, `depends_on`, for that task only.
   - `criteria.acceptance` has at most 5 items.
   - The other fields of the entry do not change.
-  - A `bug` task that fixes a `failed` task is added and detailed in one run, because it is the next task.
+  - A `bug` task, for a `failed` task or for serious findings, is added and detailed in one run, because it runs before the other planned tasks.
 - A task is never set `active` while its `verification` or `criteria` is empty.
 
 ## Order of work
@@ -128,8 +128,9 @@ The planner works in one of two modes, and the main chat names the mode in its r
 - Before the main chat sets the next task `active`, it asks the planner in detail mode to detail that task.
 - The next task is picked in this order:
   1. A task that is `active` or `in_review`.
-  2. A `bug` task that was planned to fix a `failed` task, the lowest id first.
-  3. The first `planned` task by category order, then by id.
+  2. A `planned` `bug` task that fixes a `failed` task, the lowest id first.
+  3. Any other `planned` `bug` task, whatever its category, the lowest id first.
+  4. The first other `planned` task by category order, then by id.
 - A task is not started while a task in its `depends_on` is not done.
   If the next task is waiting on a `blocked` one, the main chat asks the user.
 
@@ -137,7 +138,13 @@ The planner works in one of two modes, and the main chat names the mode in its r
 
 The evaluator lists problems that are not part of the task under "Observations" in its report.
 - A finding that is not about the task does not fail the task.
-- The main chat passes each finding to the planner, who plans it as its own `bug` or `chore` task, without `fixes`.
+- The main chat sorts each finding as serious or minor, and the limit of new `bug` tasks applies, see "Work" in the Rules in [AGENTS.md](../../AGENTS.md#work).
+  A money rule is one about money in "Constraints" in [product.md](../product.md), or in "Key invariants" in [architecture.md](../architecture.md).
+- The serious findings of one report become one `bug` task, without `fixes`.
+  The planner adds and details it in one run, in the category of the earliest finding.
+- A minor finding gets no task.
+  The main chat lists it in the handoff under **Minor Findings**.
+  It carries the list over each time it rewrites the handoff, until the finding is fixed or the user drops it.
 - The exception is lint, type check, format check or tests that are red.
   The exit checklist needs them green, so the generator fixes them inside the current task, and names the fix in its report.
 - The generator never fixes a finding outside the scope of its task on its own.
@@ -158,7 +165,7 @@ The main chat writes it with commands that were really run, and only then starts
 
 `./scripts/check-task-list.sh` checks `task-list.json`.
 It checks the fields, the categories, the states and their evidence, that at most one task is `active` or `in_review`, that `fixes` and `depends_on` point to real tasks, and that a started task has its dependencies done.
-It checks that a task that is not `planned` has its `verification` and `criteria` filled in, that `criteria.acceptance` has at most 5 items, and that `behavior` has at most 30 words.
+It checks that a task that is not `planned` has its `verification` and `criteria` filled in, unless it was `cancelled` before it was detailed, that `criteria.acceptance` has at most 5 items, and that `behavior` has at most 30 words.
 It also compares the file with the last commit: an old entry is never deleted, only `state` and `evidence` may change, and the new state must be reachable from the old one by a chain of allowed transitions.
 Commits happen only when a task passes, so a task may move several steps between two commits, for example from `planned` to `done`.
 A `done`, `failed` or `cancelled` task never changes state again.
