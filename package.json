@@ -12,7 +12,9 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
     "lint": "eslint --max-warnings 0 .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:setup": "pnpm --filter \"@no-lost-topups/api...\" run build && node --env-file-if-exists=.env apps/api/dist/cli/db-setup.js",
+    "db:reset": "pnpm --filter \"@no-lost-topups/api...\" run build && node --env-file-if-exists=.env apps/api/dist/cli/db-reset.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

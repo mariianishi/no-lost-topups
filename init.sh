@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepares the project for work: checks tools, creates .env from .env.example,
-# installs dependencies,
-# starts every service defined in the Docker Compose file, and waits until
+# installs dependencies, starts Postgres and sets up its databases (pnpm run db:setup),
+# then starts every other service defined in the Docker Compose file, and waits until
 # each one is healthy (or running, if it has no health check).
 #
 # Usage: ./init.sh
@@ -52,6 +52,12 @@ if [ -f docker-compose.yml ] || [ -f compose.yml ]; then
   require docker
   docker compose version >/dev/null 2>&1 || fail "docker compose is not available"
   docker info >/dev/null 2>&1 || fail "the Docker daemon is not running"
+  # Postgres first, so the databases are ready before the other services start.
+  docker compose up -d --wait --wait-timeout "$WAIT_SECONDS" postgres \
+    || fail "postgres did not become healthy within ${WAIT_SECONDS}s, see the error above and: docker compose logs postgres"
+  step "Setting up the databases"
+  pnpm run db:setup || fail "the database setup failed, see the error above"
+  step "Starting the other services"
   docker compose up -d --build --wait --wait-timeout "$WAIT_SECONDS" \
     || fail "a service did not become healthy within ${WAIT_SECONDS}s, see: docker compose logs"
   docker compose ps

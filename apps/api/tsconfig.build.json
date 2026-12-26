@@ -8,5 +8,5 @@
     // Compile against the built types of the shared packages, as Node runs their built code.
     "customConditions": []
   },
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/testing"]
 }

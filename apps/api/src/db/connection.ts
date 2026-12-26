@@ -1,0 +1,52 @@
+import { logger } from '@no-lost-topups/shared/logger';
+import { ResultAsync, type Result } from 'neverthrow';
+import postgres from 'postgres';
+import { parseDatabaseUrl } from './database-url.js';
+import { wrapError } from './errors.js';
+
+export const POOL_SIZE = 10;
+// A stuck transaction makes the others fail fast instead of piling up.
+export const LOCK_TIMEOUT_MS = 2_000;
+export const STATEMENT_TIMEOUT_MS = 5_000;
+const CONNECT_TIMEOUT_SECONDS = 5;
+
+export type Database = postgres.Sql;
+export type Transaction = postgres.TransactionSql;
+
+/** Opens a pool and checks that the server answers. The caller ends the pool. */
+export function openDatabase(url: string, poolSize = POOL_SIZE): ResultAsync<Database, Error> {
+  return parseDatabaseUrl(url).asyncAndThen(({ server }) => {
+    const sql = postgres(url, {
+      max: poolSize,
+      connect_timeout: CONNECT_TIMEOUT_SECONDS,
+      connection: { lock_timeout: LOCK_TIMEOUT_MS, statement_timeout: STATEMENT_TIMEOUT_MS },
+      // The default prints to the console.
+      onnotice: (notice) => {
+        logger.debug('database notice', { code: notice.code, notice: notice.message });
+      },
+    });
+    const reachable = async () => {
+      try {
+        await sql`select 1`;
+        return sql;
+      } catch (error) {
+        await sql.end();
+        throw error;
+      }
+    };
+    return ResultAsync.fromPromise(
+      reachable(),
+      wrapError(`Cannot reach the database server at ${server}`),
+    );
+  });
+}
+
+/** Opens a pool, runs the work, and ends the pool whatever the result. */
+export function withDatabase<T>(
+  url: string,
+  work: (sql: Database) => PromiseLike<Result<T, Error>>,
+): ResultAsync<T, Error> {
+  return openDatabase(url).andThen(
+    (sql) => new ResultAsync(Promise.resolve(work(sql)).finally(() => sql.end())),
+  );
+}

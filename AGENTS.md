@@ -110,12 +110,23 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - Tests write only to the one fixed test database, whose name ends with `_test`.
 - Resetting the demo data uses the documented reset command, and asks first.
 
+### Task summaries
+- After each task passes evaluation, and before committing it, write `docs/summaries/<task ID>.md` in simple words:
+  - What was built
+  - How to try it myself: exact steps and expected results
+  - Bugs found: cause, fix, and the test that covers it
+  - What isn't tested, not finished, or a known limitation
+- Keep it under one page.
+  Only report what you actually ran or checked.
+
 ### Git
 - Work for a category goes on its own branch, named `feat/<category>`, for example `feat/foundation`.
   Create it from `main`, the base branch.
   A `bug` task for a failed task goes on the branch of the failed task.
-- One commit per task that passes, made by the main chat when the task is set `done`.
-  The commit holds everything of that task together: code, tests, docs and `task-list.json`.
+- One commit per task that passes, together with its related fixes, made by the main chat when the last of them is set `done`.
+  The commit holds everything of them together: code, tests, docs, summaries and `task-list.json`.
+- After the commit, the main chat pushes the feature branch.
+  It never pushes `main`, and never force pushes.
 - Never commit work that is `failed` or `blocked`.
 - A `failed` task and the `bug` task that fixes it are committed together, in one commit, only when the fix passes.
   The message names both ids, for example `fix: T07 and T22 retry the operator call on a timeout`.
@@ -152,14 +163,28 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - `docs/process/readme-outline.md`: the approved outline of the README, for the `delivery` task.
 
 ## Run and verify
-The tooling is scaffolded, but there is no stack to run yet.
+There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
+The API and the operator only answer a health check so far, and the web page is a placeholder.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
-Install:
-- `./init.sh` checks the tools and installs from the lockfile.
-  It starts nothing yet, because there is no compose file.
+Install and start:
+- `./init.sh` checks the tools, creates `.env` from `.env.example` if it is missing, installs from the lockfile, starts Postgres, sets up both databases, starts the other services and waits until all are healthy.
 - `pnpm install` installs after a dependency change.
+- `docker compose down` stops the stack and keeps the data.
+- `docker compose down -v` also deletes the data, so ask first.
+
+Addresses, on 127.0.0.1 only:
+- web app `http://localhost:5173/`
+- API `http://localhost:3000/health`
+- mock operator `http://localhost:3001/health`
+- Postgres `127.0.0.1:5434`, with the demo database `store` and the test database `store_test`
+
+Database roles, set up by `./init.sh`, with their URLs in `.env.example`:
+- `store_app`: what the app connects as. It reads, inserts and updates, never deletes, and cannot update `ledger_entry`.
+- `store_owner`: migrates, seeds, grants and resets. The grants are in `apps/api/src/db/grants.ts`.
+- `postgres`: the superuser, used only to create the roles and databases.
+- `agent_readonly`: reads only, and is what agents query with.
 
 Static checks:
 - `pnpm run build`
@@ -171,20 +196,28 @@ Static checks:
 `pnpm run typecheck` and `pnpm run lint` need no build, because they read the shared package from its sources.
 
 Tests:
-- `pnpm test` runs the whole suite, which has unit tests only for now.
+- `pnpm test` runs the whole suite, unit and database tests, and needs Postgres from the stack.
+- `pnpm exec vitest run --project unit` runs the unit tests without Postgres.
 - `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
-- A test in an app that imports the shared package needs `pnpm run build` first, because it runs the built code.
 
-Logs come from the shared logger in `packages/shared`, as JSON lines on stdout.
-The code reads no environment variable yet, so there is no `.env.example`.
+Data and logs:
+- `pnpm run db:reset` restores the seed data of the demo database, so ask first.
+- `docker compose exec postgres psql -U agent_readonly -d store -c "select name, price_cents from catalog_item"` queries the database read-only.
+- `docker compose ps` shows the state of the services, and `docker compose logs` their logs.
+  The API and the operator log through the shared logger in `packages/shared`, as JSON lines, and the web app prints the plain text of Vite.
+
+Common failures:
+- `port is already allocated` or `address already in use` from `./init.sh`: another process or container holds one of the ports above.
+  The last line of the script then only says that a service did not become healthy.
+- `Cannot reach the database server` from `pnpm test`: the stack is not running, so run `./init.sh`.
+
+The environment variables are listed in `.env.example`.
+`./init.sh` does not overwrite an existing `.env`, so copy new or changed values yourself.
+A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
 
 Not available yet, and added by the task that creates it, with commands that were run:
-- starting and stopping the stack, and the ports and URLs of the web app, the API, and the mock operator
-- integration tests
 - the end-to-end check, and driving the UI in a browser
-- resetting the database and the mock operator to a clean state
-- reading the logs of the running services, and the common failures with their fixes
-- the environment variables, and where their values come from
+- resetting the mock operator to a clean state
 
 When the README exists, this section links to it and does not repeat its commands.
 Keep `init.sh` and `.claude/settings.json` in line with what is written here.
@@ -243,6 +276,7 @@ The states and their rules are in [task-list.md](docs/process/task-list.md).
 ## Harness
 - `.claude/settings.json`: permissions (allow, ask, deny).
 - `.claude/agents/`: the planner, generator and evaluator subagents.
+- `.claude/hooks/`: the guard that holds the evaluator to the approved commands, and its tests.
 - `init.sh`: installs dependencies, starts the stack with Docker Compose, and waits until every service defined in the compose file is healthy.
 - `scripts/check-task-list.sh`: checks `task-list.json` against the rules in `docs/process/task-list.md`, and compares it with the last commit.
 - `permissions.md`: the same permission lists in words.

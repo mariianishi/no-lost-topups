@@ -11,7 +11,7 @@ The real protections are the database grants of `agent_readonly`, `.gitignore`, 
 
 Read and search:
 - `ls`, `cat`, `head`, `tail`, `wc`, `find` (without `-delete` and `-exec`), `grep`, `rg`, `jq`
-- `git status`, `git diff`, `git log`, `git show`, `git branch`
+- `git status`, `git diff`, `git log`, `git show`, `git branch`, `git ls-files`
 
 Install, build and check:
 - `pnpm install`, `pnpm install --frozen-lockfile`
@@ -39,13 +39,22 @@ Browser checks, against `localhost` only:
 - `chrome-devtools-axi open http://localhost:<port>`, and the subcommands that act on the open page: `snapshot`, `screenshot`, `click`, `fill`, `fillform`, `type`, `press`, `scroll`, `back`, `wait`, `hover`, `resize`, `emulate`, `console`, `network`, `pages`, `selectpage`, `closepage`, `start`, `stop`
 - `eval`, `upload`, `dialog`, `drag`, `lighthouse` and the performance subcommands are asked first
 
+## The evaluator
+
+The evaluator is held to the lists by a hook, `.claude/hooks/evaluator-bash-guard.mjs`, and not only by convention.
+It runs only what is allowed above, plus the commands in `.claude/hooks/evaluator-approved.txt`, which the user approved for the current task.
+Everything else is refused, the "ask first" commands included.
+It also refuses `git add`, `commit`, `switch` and `restore`, writing to a file, env files, `curl` to anything but `localhost`, and `psql` with any user but `agent_readonly`.
+`cd` inside the repository and `echo` are let through.
+The hook reads the text of a command, so it stops an agent that strays and is not a sandbox: an allowed command such as `pnpm test` runs whatever code the repository holds.
+
 ## Ask first
 
 - `git push`, `git rebase`, `git merge`, `git reset`, `git checkout -- <path>`, `git stash drop`
 - Any `gh` or `gh-axi` command
 - Installing a new dependency (`pnpm add`), removing one, or changing a dependency version (`pnpm update`)
 - `pnpm exec playwright install`, which downloads a browser
-- `docker compose down -v`, and the documented reset command
+- `docker compose down -v`, and the documented reset command, `pnpm run db:reset`
 - `docker compose config`, because it prints resolved environment values
 - Deleting files with `rm`, including `node_modules` and build output
 - Editing `docs/decisions/` entries, because they record decisions
