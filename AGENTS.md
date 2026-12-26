@@ -20,7 +20,7 @@ Run each command and read its output, and do not check an item from memory.
   `./scripts/check-task-list.sh` passes.
 - [ ] No debug code remains.
   `pnpm run lint` enforces `no-console`, `no-debugger` and `no-warning-comments`.
-  `grep -rnE "console\.log|debugger|TODO|FIXME" apps packages scripts --include=*.ts --include=*.mts --include=*.js --include=*.mjs --include=*.vue --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=build` finds nothing.
+  `grep -rnE "console\.log|debugger|TODO|FIXME" apps packages scripts --include='*.ts' --include='*.mts' --include='*.js' --include='*.mjs' --include='*.vue' --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=build` finds nothing.
   There is no commented-out code.
 - [ ] No temporary file is left behind.
   Every file made only for the tasks of this session is deleted or cleaned up: scratch scripts, screenshots, logs, dumps, test output, and the data a test created in the stack.
@@ -168,9 +168,12 @@ Static checks:
 - `pnpm run format:check`
 - `./scripts/check-task-list.sh`
 
+`pnpm run typecheck` and `pnpm run lint` need no build, because they read the shared package from its sources.
+
 Tests:
 - `pnpm test` runs the whole suite, which has unit tests only for now.
 - `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
+- A test in an app that imports the shared package needs `pnpm run build` first, because it runs the built code.
 
 Logs come from the shared logger in `packages/shared`, as JSON lines on stdout.
 The code reads no environment variable yet, so there is no `.env.example`.

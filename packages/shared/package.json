@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./logger": {
+      "@no-lost-topups/source": "./src/logger.ts",
       "types": "./dist/logger.d.ts",
       "default": "./dist/logger.js"
     }

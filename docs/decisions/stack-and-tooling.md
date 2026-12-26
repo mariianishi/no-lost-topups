@@ -49,7 +49,22 @@ Notes:
 - The logger has a redaction format that replaces the value of any field with a sensitive name (signature, secret, password, token, authorization, cookie, anything ending in url that holds credentials) with "[redacted]".
   It runs for every transport, so one forgotten call cannot leak.
 - Redaction goes by field name and leans toward hiding, so a harmless field such as `token_count` is redacted too.
-  A secret inside free text, such as the message, is not found.
+- An Error is logged with its message, stack, other fields and cause.
+- The errors of an `AggregateError` are written when it is passed alone to `logger`, as the second argument of `logger` or a child logger, as a field value, or as a `cause`.
+  A child logger called with the `AggregateError` alone, as in `child.error(agg)`, writes them only if the Error has no message, because otherwise winston hands the logger a copy without them.
+- A function is never written, so the `toJSON` of an Error is never called.
+  An object with its own `toJSON` that is merged into the line, as in `logger.error('x', obj)`, is written with its own fields, redacted by name, including fields that its `toJSON` leaves out.
+- Free text is searched for secrets only in these places:
+  - the `message` and `stack` of every line
+  - every string in an Error, at any depth: its message, stack, other fields, cause and errors
+  - every string of a line that an Error was merged into, as in `logger.error(err)`, `logger.error('x', err)` and `child.error(err)`, including the fields of the child logger.
+    The logger knows such a line by its `stack` field, so a line where the caller passes a `stack` field is searched the same way.
+- In that text only these shapes are replaced:
+  - the user and password of a URL, as in `scheme://user:password@host`
+  - the value in `name=value`, where the name is a sensitive one, for example `password=` or `?access_token=`
+  - the token after `Bearer`
+- A secret in free text with no such marker is not found.
+  Examples are `password: x`, a JSON string such as `"password":"x"`, `api_key=x`, a `Basic` authorization value, the rest of an unquoted value after a space or `&`, a URL password with an unencoded `/`, `?`, `#`, `"` or space, and a string that is neither in an Error nor on a line searched as above, such as `{ reason: err.message }`.
 - A rejected webhook logs the reason and the event id, and never the signature value.
 - Code logs fields it chose, and never a whole request, header set, or environment object.
 - A test checks that a log call carrying a secret, a signature, a password, and a connection string writes none of them.
@@ -73,3 +88,9 @@ Rejected: TypeScript 7 without typed linting.
 ## 2026-12-26 Store API endpoint names
 Decision: the store API uses `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST /reconciliation/runs`, `GET /reconciliation/runs`, and `GET` and `PUT /reconciliation/schedule`.
 Why: one noun per resource, and the names match the tasks in `task-list.json`.
+
+## 2026-12-26 Shared packages are type checked from source
+Decision: every `exports` entry of a shared package has three targets: `@no-lost-topups/source` for the TypeScript source, `types` and `default` for the built files.
+`tsconfig.base.json` sets `customConditions` to `@no-lost-topups/source`, and every Node app build config sets `customConditions: []`.
+Why: `pnpm run typecheck` and `pnpm run lint` then work in a fresh clone without a build, and an app build still compiles against what Node runs.
+Rejected: building the shared packages before every type check and lint (easy to forget, and an old `dist` hides errors), a `paths` alias (the type check could accept an import that fails in Node).

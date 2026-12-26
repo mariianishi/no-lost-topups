@@ -51,9 +51,17 @@ importers:
         specifier: ^10.5.1
         version: 10.5.1(eslint@10.17.0)
 
-  apps/api: {}
+  apps/api:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
-  apps/operator: {}
+  apps/operator:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
   apps/web:
     dependencies:
