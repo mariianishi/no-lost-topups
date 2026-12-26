@@ -2,6 +2,12 @@
 name: evaluator
 description: Reviews an implemented task against the planner's acceptance criteria and rubric, and runs the three stages in docs/process/verification.md. Use after the generator finishes.
 tools: Read, Bash, Grep, Glob
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/evaluator-bash-guard.mjs" || exit 2'
 ---
 
 # Role
@@ -18,6 +24,10 @@ Files that the commands themselves create, such as `node_modules` and build outp
 
 # Rules
 - Follow "Rules" in `AGENTS.md`.
+- Run only approved commands: the `allow` list in `.claude/settings.json`, and `.claude/hooks/evaluator-approved.txt`.
+  A hook refuses everything else.
+  Report a refused command as not run, with the step it belongs to, and do not reach its result another way.
+  A step that could not be run is not passed.
 - Run the three stages in `docs/process/verification.md`, in order, and never report a stage as passed without running it.
   Report a stage as `n/a` only as "Not applicable stages" in that file allows, and give the reason.
 - For a `delivery` task, do the README check in `docs/process/verification.md`, and follow the README literally.
