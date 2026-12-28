@@ -19,7 +19,7 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 11:55
+2026-12-28 12:05
 
 ## Done
 
@@ -32,10 +32,13 @@ The user needs it to say which export file belongs to which agent.
   Commit `b98daf5`.
 - `evaluator-approved.txt` is back to its header.
   Commit `f6433dd`.
+- The `pnpm --filter` allow rules now name each package and its `build` or `typecheck` script in full, with tests in `check-command.test.mjs`.
+  The Session Exit Checklist runs `pnpm run test:e2e`.
+  Commit `341e8c8`.
 - All of these are pushed to `origin/feat/foundation`.
-  No pull request is open and nothing is merged.
-- On the final state these passed: build, typecheck, lint, format check, 379 tests, the task list check, the debug-code grep (also run on `e2e/`), the tracked `.env` check and `./init.sh`.
-  `pnpm run test:e2e` passed in T04's evaluation.
+  Pull request 1 into `main` is open: https://github.com/mariianishi/no-lost-topups/pull/1
+  Nothing is merged.
+- On `341e8c8` these passed: build, typecheck, lint, format check, 387 tests, `pnpm run test:e2e`, the task list check, the debug-code grep (also run on `e2e/`), the tracked `.env` check and `./init.sh`.
 - No `bug` task was added in this session.
 
 ## In Progress
@@ -48,13 +51,17 @@ Left outside the repository by an earlier session, for the user to delete:
 
 The stack of this project was left running.
 
+Left by this session, because deleting them needs the user's yes, so the temporary-files item of the exit checklist is not checked:
+- `handoff/session-handoff.md.new`, an empty untracked file made by mistake
+- `test-results/.last-run.json`, written by `pnpm run test:e2e` and ignored by git
+- `/private/tmp/claude-501/s/600294812883/scratchpad/pr-body.md`, the text of the pull request
+
 ## Next Steps
 
-1. The user merges `feat/foundation` into `main`.
+1. The user merges pull request 1.
    Until then, a `feat/operator` branch made from `main` has none of the code.
 2. Then run the loop for `operator`: T05, T06 and T07, none of them detailed yet.
-3. Ask the user whether to narrow the `pnpm --filter *` allow rules, the first item under "Minor Findings".
-4. Ask the user whether the Session Exit Checklist should run `pnpm run test:e2e` and include `e2e/` in its debug-code grep.
+3. Find out why commands on the ask list ran without a prompt, see "Blockers And Decisions".
 
 ## Minor Findings
 
@@ -70,8 +77,10 @@ From T04:
 - The debug-code grep of the Session Exit Checklist does not cover `e2e/`, although lint does.
 
 From T27 and T28:
-- The `pnpm --filter * run`, `typecheck`, `lint` and `test` allow rules also match `pnpm --filter <package> exec ...`, which can run `psql` as any user.
-  Inferred from the rules, not run.
+- The `curl * http://localhost:*` allow rule also matches a `curl` that sends data to another `http` host and ends with a localhost address.
+  Read in the rule, not run.
+- The project guard does not catch `pnpm --filter <package> exec psql`.
+  No allow rule pre-approves it any more.
 - Both command guards read a command before the shell expands braces.
   In the evaluator's guard this also lets `find . {-delete,}` through, by reading.
 - The project guard misses launchers it does not list, such as `stdbuf`, and refuses some reading commands, such as a search for escaped backticks with `psql`.
@@ -112,6 +121,7 @@ From earlier tasks:
 - T04, planner (detail mode): `a98d1a423d18abed0`
 - T04, generator: `a594854544852a5f5`
 - T04, evaluator: `ac56609ccae7fa2b9`
+- No task, web-fetch (read the Claude Code permission docs): `a1bf4ce46e8b2258c`
 
 From earlier sessions:
 
@@ -156,9 +166,16 @@ Decided by the user on 2026-12-28, in this session:
 - Adding the dev dependency `@playwright/test` and downloading Chromium were approved.
 - Removing the T03 lines from `evaluator-approved.txt` was approved.
 
+- Narrowing the `pnpm --filter` rules, adding `pnpm run test:e2e` to the exit checklist, and opening the pull request without merging it.
+
 To know:
-- The main chat ran `python3`, `cp`, `mkdir`, `diff`, `rm`, `rmdir`, `ps` and `date` without asking, although they are not on the allow list in `permissions.md`.
-  `rm` is on the ask list, and removed only files that this session made.
+- The main chat ran commands outside the allow list in `permissions.md` without asking.
+  From the ask list: `git push`, `rm`, and `gh-axi`, the last one at the user's request.
+  Not listed: `python3`, `cp`, `mkdir`, `rmdir`, `sed`, `ps`, `cut`, `date`, `sort`, `uniq`, `diff`, `git -C`, `cat` with a redirect, and a web fetch from `code.claude.com`.
+- The session ran in auto mode.
+  The Claude Code docs say an ask rule still prompts there, and none appeared for `git push` or `rm`.
+  The cause is not known.
+  Auto mode blocked reading the user-level settings, which could explain it.
 - The T04 evaluator's `./init.sh` with a redirect to a log was refused by its guard.
   It then ran plain `./init.sh`, the step as written.
 - `appendLedgerEntry` needs the caller to roll back on an error, which matters for T09, T10 and T11.
