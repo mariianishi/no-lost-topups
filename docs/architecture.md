@@ -72,7 +72,7 @@ So an entry has the buyer and amount of its top-up or order, only a confirmed to
 The keys are checked at once, so a transaction first confirms the top-up or inserts the paid order, and then appends the entry.
 `getBalance` and `appendLedgerEntry` are in `apps/api/src/db/ledger.ts`.
 A caller of `appendLedgerEntry` rolls its transaction back on an error, because a refused check leaves the transaction usable.
-See "Schema assumptions" in decisions/stack-and-tooling.md for what the database leaves to code.
+See "Schema assumptions" in decisions/database.md for what the database leaves to code.
 
 ## Trust rules
 The webhook handler and reconciliation share one function that decides whether operator data is credited.
@@ -90,35 +90,20 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - A repeated idempotency key returns the existing order or top-up, and a key reused with a different item or amount is rejected.
 
 ## Mock operator interface
-- Create payment (amount in USD, idempotent by our top-up ID as the reference)
-- Get or list payments (used by reconciliation)
+- Create payment, idempotent by our top-up ID as the reference: `POST /payments` `{reference, amount_cents}` returns 201, 200 on a repeat, 409 `reference_conflict` for another amount, and 400 `invalid_request`.
+- Get or list payments (used by reconciliation): `GET /payments/{id}` returns one or 404 `not_found`, and `GET /payments` returns `{payments, next_cursor}`, oldest first.
+  It takes `reference`, `since` (inclusive, a time with its zone), `limit` (1 to 100, default 50) and `cursor`.
+- A payment is `{id, reference, amount_cents, currency, status, created_at}`, with `status` `processing`, `succeeded` or `failed`, and the operator keeps it in memory.
+- Reset: `POST /reset` removes every payment and waiting webhook and restores the scenario `deliver` with a 5 s delay, and `pnpm run db:reset` calls it.
 - Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
-- Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
+- Send webhook `{event_id, payment}` to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
+- The signature is the header `Operator-Signature: t=<Unix seconds>,v1=<hex of "<t>.<raw body>">`, and the settings are the `WEBHOOK_*` variables in `.env.example`.
 - Panel controls: scenario for new top-ups (deliver, delay, drop, fail), which stays until it is changed, and delay length
+- Scenario: `GET` and `PUT /scenario` read and set `{scenario, delay_seconds}`, with a delay of 0 to 3600 s, 5 by default.
+- Test controls, on only with `OPERATOR_TEST_CONTROLS=true`: `PATCH /test/payments/{id}` changes status, amount or currency, and `POST /test/payments/{id}/webhook` sends a new event.
 
 ## Testing
-- Concurrency: two simultaneous $80 payments on a $100 balance, one paid, one rejected.
-- Recovery: dropped webhook, reconcile, late webhook arrives, balance unchanged.
-- Headline check (race): a late webhook and a reconciliation run process the same top-up at the same moment, and it is credited once, over many repeated runs with random timing.
-- Duplicate webhook race: the same event ID arrives twice at the same moment, and it is stored once and credited once.
-- Button versus timer: a manual reconciliation and the periodic job start together, and one run happens with no double recovered count.
-- Stale failed webhook race: a failed webhook and a reconciliation that sees succeeded run together, and the top-up ends confirmed and credited once.
-- Isolation: two buyers, balances and history do not mix.
-- Signature: webhook with a bad signature is rejected.
-- Old webhook: a webhook with a timestamp older than the limit gets 401 and is not saved.
-- Broken event: an unreadable signed event becomes invalid at once and is not retried, an event that keeps failing becomes stuck after 5 attempts, and other events are still processed.
-- Log redaction: a log call that carries a secret, a signature, a password, and a connection string writes none of them.
-- Restart: an event saved but not processed is processed after the restart, and credited once.
-- Atomicity: if processing fails midway, neither the status nor the ledger changed.
-- Unknown result: an unreadable webhook or an unreachable operator leaves the top-up pending.
-- Idempotency: same Pay key sent twice creates one order, and the same key with a different item is rejected.
-- Add money key: the same key sent twice creates one top-up, and the same key with a different amount is rejected.
-- Create payment retry: a retried create call produces one operator payment.
-- Webhook retry: a retry that arrives after the first was saved is stored once.
-- Upgrade: a failed top-up whose payment the operator later reports as succeeded becomes confirmed through reconciliation, never through a webhook alone.
-- Mismatch: a wrong amount or currency leaves the top-up pending with its reason, and it is credited once the operator's data matches.
-- Not found: a top-up the operator does not know stays pending with not_found.
-- Final state: a contradicting event never changes a confirmed top-up.
+The tests that the design calls for are listed in [testing.md](testing.md).
 
 ## Load
 High load handling is a final optimization phase, see decisions/testing-and-delivery.md.

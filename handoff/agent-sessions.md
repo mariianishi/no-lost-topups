@@ -1,0 +1,58 @@
+# Agent Sessions
+
+Part of [session-handoff.md](session-handoff.md).
+
+- Main chat: `4c81df90-d9a6-4bf6-9ecf-f16db82fa906`
+- T05, planner (detail mode): `a18c2e2fe18b58a9d`
+- T05, generator: `afe7af864631f0896`
+- T05, evaluator: `a7b000a4fcb89d1e5`
+- T29, planner (detail mode): `a9aa3ec01140b03f1`
+- T29, generator: `a71e22550bc377748`
+- T29, evaluator (also T05): `a2d3c8c341d6a155c`
+- T06, planner (detail mode): `adbbed8d505e40432`
+- T06, generator: `af4311187615b74c1`
+- T06, evaluator: `ae160d036ad6fce25`
+- T07, planner (detail mode): `a75a57e99e2b4649f`
+- T07, generator: `abd74417ea86ba13a`
+- T07, evaluator: `a686236e643822a89`
+
+From earlier sessions:
+
+- Main chat: `bb649e68-db1f-4b7a-9b26-9274cdfcc14c`
+- T03, generator: `af2fd054a4ffaac4e`
+- T03, evaluator: `a3987a04dc25f7fc3`
+- T04, planner (detail mode): `a98d1a423d18abed0`
+- T04, generator: `a594854544852a5f5`
+- T04, evaluator: `ac56609ccae7fa2b9`
+- No task, web-fetch (read the Claude Code permission docs): `a1bf4ce46e8b2258c`
+- Main chat: `dd264de4-12e9-4a0c-8e0a-ade25b859b26`
+- T22, generator: `ab1fc28017f39a0b8`
+- T22, evaluator: `a7040b440c0b0719f`
+- T24, planner (detail mode): `a5910b0a41768efb6`
+- T24, generator: `a0667e6ad3c4af37c`
+- T24, evaluator: `ae9f5a2930fb37296`
+- T02, planner (detail mode), stopped by the user: `a7b1ea8b004b36b63`
+- T02, planner (detail mode), stopped by the user: `af9186d895e4c108c`
+- T02, planner (detail mode): `a53f31040e55e2d40`
+- T02, generator: `abeddf5952b8e5041`
+- T02, evaluator: `ac4e873bba0542b77`
+- T25, planner (detail mode): `a6c7cf8ed9f08a615`
+- T25, generator: `a3b4ca1f8da556acd`
+- T25, evaluator: `a0e78d7b50a59d69b`
+- T26, planner (detail mode): `a00f0ac047323cf0b`
+- T26, generator: `a12d35f8938f3b9cc`
+- T26, evaluator: `a8b1d5a1b831c03d7`
+- T03, planner (detail mode): `a45568a346726b7cf`
+- T27, planner (detail mode): `a93ebe3092e253e3e`
+- T27, generator: `a846333ace86ea868`
+- T27, evaluator: `a2766d8e2180e1036`
+- T28, planner (detail mode): `a6c0af062aed678b0`
+- T28, evaluator: `a2c19dc8a3d1085de`
+- Main chat: `080f8558-2def-4dec-8b6d-f0c56f0db689`
+- T01, planner (detail mode): `afb6ffe6a271f29fb`
+- T01, generator: `ad35edde40d1554d6`
+- T01, evaluator: `ab14ecd508f0961f1`
+- T22 and T23, planner (backlog mode): `a3bbc8e1c4df7dbdb`
+- T22, planner (detail mode): `a5d286ad0a2be3f0d`
+
+The agent runs that planned the backlog in an earlier session were not recorded here.

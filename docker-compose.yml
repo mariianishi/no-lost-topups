@@ -38,6 +38,16 @@ services:
       context: .
       target: operator
     init: true
+    environment:
+      # The webhooks of new payments, see .env.example. The fallbacks let an .env without these
+      # variables work. The operator has defaults of its own for an empty timeout or delays.
+      WEBHOOK_URL: ${WEBHOOK_URL:-http://api:3000/webhooks}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-only-webhook-secret}
+      WEBHOOK_TIMEOUT_MS: ${WEBHOOK_TIMEOUT_MS:-}
+      WEBHOOK_RETRY_DELAYS_MS: ${WEBHOOK_RETRY_DELAYS_MS:-}
+      # This stack is for development and tests, so the test-only controls are on unless .env says
+      # false.
+      OPERATOR_TEST_CONTROLS: ${OPERATOR_TEST_CONTROLS:-true}
     ports:
       - '127.0.0.1:3001:3001'
     healthcheck:

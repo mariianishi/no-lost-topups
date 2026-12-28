@@ -1,0 +1,86 @@
+# Run and verify
+
+Part of [AGENTS.md](../../AGENTS.md), which imports this file.
+
+There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
+The API only answers a health check so far, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks, which the API answers with 404 so far.
+Every command here was run from the repository root.
+The Node and pnpm versions are pinned in the root `package.json`.
+
+Install and start:
+- `./init.sh` checks the tools, creates `.env` from `.env.example` if it is missing, installs from the lockfile, starts Postgres, sets up both databases, starts the other services and waits until all are healthy.
+- `pnpm install` installs after a dependency change.
+- `docker compose down` stops the stack and keeps the data.
+- `docker compose down -v` also deletes the data, so ask first.
+
+Addresses, on 127.0.0.1 only:
+- web app `http://localhost:5173/`
+- API `http://localhost:3000/health`
+- mock operator `http://localhost:3001/health`
+- Postgres `127.0.0.1:5434`, with the demo database `store` and the test database `store_test`
+
+Database roles, set up by `./init.sh`, with their URLs in `.env.example`:
+- `store_app`: what the app connects as. It reads, inserts and updates, never deletes, and cannot update `ledger_entry`.
+- `store_owner`: migrates, seeds, grants and resets. The grants are in `apps/api/src/db/grants.ts`.
+- `postgres`: the superuser, used only to create the roles and databases.
+- `agent_readonly`: reads only, and is what agents query with.
+
+Static checks:
+- `pnpm run build`
+- `pnpm run typecheck`
+- `pnpm run lint`
+- `pnpm run format:check`
+- `./scripts/check-task-list.sh`
+
+`pnpm run typecheck` and `pnpm run lint` need no build, because they read the shared package from its sources.
+
+Tests:
+- `pnpm test` runs the whole suite, unit and database tests, and needs Postgres from the stack.
+- `pnpm exec vitest run --project unit` runs the unit tests without Postgres.
+- `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
+
+End-to-end check, in a real browser against the running stack, in this order:
+1. `./init.sh` starts the stack.
+   The check starts no server of its own, and fails with `ERR_CONNECTION_REFUSED` when the stack is down.
+2. `pnpm exec playwright install chromium` downloads the browser, once per machine and again after a Playwright version change.
+   It is a network call to a host that is not `localhost`, so ask first.
+3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
+   It removes the mock operator's payments, resets its scenario, reads `docker compose logs`, and waits for webhook delays and retries, for over a minute.
+   `pnpm test` does not include them.
+
+A failed run leaves its details in `test-results/`, which git ignores.
+
+Mock operator, by hand:
+- `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
+- `curl "http://localhost:3001/payments?reference=demo-topup-1"` lists it.
+- `curl -X PUT -H 'content-type: application/json' -d '{"scenario":"drop"}' http://localhost:3001/scenario` sets what happens to new payments: `deliver`, `delay`, `drop` or `fail`.
+  `curl http://localhost:3001/scenario` shows it.
+- `curl -X PATCH -H 'content-type: application/json' -d '{"status":"processing","amount_cents":6000,"currency":"EUR"}' http://localhost:3001/test/payments/<id>` changes a payment, with the test controls on.
+- `curl -X POST http://localhost:3001/test/payments/<id>/webhook` sends its webhook again.
+- `curl -X POST http://localhost:3001/reset` removes every payment, cancels waiting webhooks and restores `deliver` with a 5 s delay.
+- `docker compose logs operator` shows each webhook attempt of a new payment.
+
+Data and logs:
+- `pnpm run db:reset` restores the seed data of the demo database and resets the mock operator, so ask first.
+  It needs the stack running: if the operator cannot be reached, it fails after the database was reset.
+- `./scripts/db-query.sh store "select name, price_cents from catalog_item"` queries the database as `agent_readonly`, and `store_test` is the other database.
+  Agents query with this script, see "Postgres queries, every agent" in `permissions.md` for what enforces it and what does not.
+- `docker compose ps` shows the state of the services, and `docker compose logs` their logs.
+  The API and the operator log through the shared logger in `packages/shared`, as JSON lines, and the web app prints the plain text of Vite.
+
+Common failures:
+- `port is already allocated` or `address already in use` from `./init.sh`: another process or container holds one of the ports above.
+  The last line of the script then only says that a service did not become healthy.
+- `Cannot reach the database server` from `pnpm test`: the stack is not running, so run `./init.sh`.
+
+The environment variables are listed in `.env.example`.
+`./init.sh` does not overwrite an existing `.env`, so copy new or changed values yourself.
+A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
+A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
+
+Not available yet, and added by the task that creates it, with commands that were run:
+- driving the UI in a browser by hand
+
+When the README exists, this section links to it and does not repeat its commands.
+Keep `init.sh` and `.claude/settings.json` in line with what is written here.
+Update this section in the same change whenever one of these commands changes.

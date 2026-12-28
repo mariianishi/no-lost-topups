@@ -1,8 +1,11 @@
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { ResultAsync } from 'neverthrow';
-import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, onTestFinished, test } from 'vitest';
 import { withNamedDatabase, type Database } from './connection.js';
 import { resetDatabase } from './reset.js';
 import { CATALOG, DEMO_BUYER_ID } from './seed.js';
@@ -10,6 +13,9 @@ import { prepareDatabase } from './setup.js';
 import { connectAsOwner } from './testing/test-database.js';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+// fetch refuses port 1 before it opens a connection, so no operator can be reached there. A test
+// that is about the operator starts a fake one, or takes a port that is closed.
+const NO_OPERATOR = 'http://127.0.0.1:1';
 
 let sql: Database;
 
@@ -24,12 +30,19 @@ afterAll(async () => {
 });
 
 /**
- * The environment with every database URL variable replaced. The process environment wins over
- * .env, so none of them can still point a command at the demo database.
+ * The environment with every database URL variable and the operator URL replaced. The process
+ * environment wins over .env, so none of them can still point a command at the demo database or at
+ * the running operator.
  */
-function environment(appUrl: string, ownerUrl: string, superuserUrl: string): NodeJS.ProcessEnv {
+function environment(
+  appUrl: string,
+  ownerUrl: string,
+  superuserUrl: string,
+  operatorUrl = NO_OPERATOR,
+): NodeJS.ProcessEnv {
   return {
     ...process.env,
+    OPERATOR_URL: operatorUrl,
     DATABASE_URL: appUrl,
     TEST_DATABASE_URL: appUrl,
     DATABASE_OWNER_URL: ownerUrl,
@@ -38,17 +51,58 @@ function environment(appUrl: string, ownerUrl: string, superuserUrl: string): No
   };
 }
 
-/** Runs a root script as a person would, with every database URL on the test database. */
-async function run(script: 'db:setup' | 'db:reset'): Promise<string> {
+/** The environment with every database URL on the test database. */
+function testEnvironment(operatorUrl?: string): NodeJS.ProcessEnv {
   const ownerUrl = inject('testDatabaseOwnerUrl');
   const superuserUrl = new URL(inject('superuserUrl'));
   superuserUrl.pathname = new URL(ownerUrl).pathname;
+  return environment(inject('testDatabaseUrl'), ownerUrl, superuserUrl.href, operatorUrl);
+}
+
+/** Runs a root script as a person would, with every database URL on the test database. */
+async function run(script: 'db:setup' | 'db:reset', operatorUrl?: string): Promise<string> {
   const { stdout } = await promisify(execFile)('pnpm', ['run', script], {
     cwd: ROOT,
-    env: environment(inject('testDatabaseUrl'), ownerUrl, superuserUrl.href),
+    env: testEnvironment(operatorUrl),
   });
   return stdout;
 }
+
+/**
+ * A stand-in for the mock operator on a free port. It answers POST /reset with the status, or not
+ * at all, and records every request. It closes when the test ends.
+ */
+async function fakeOperator(
+  status: number | 'silent' = 204,
+): Promise<{ url: string; requests: string[] }> {
+  const requests: string[] = [];
+  const server = createServer((request, response) => {
+    requests.push(`${request.method} ${request.url}`);
+    if (status === 'silent') return;
+    // Any other path answers 200, so a followed redirect would look like a success.
+    const answer = request.url === '/reset' ? status : 200;
+    response.writeHead(answer, answer === 302 ? { location: '/elsewhere' } : {}).end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  onTestFinished(async () => {
+    server.closeAllConnections();
+    server.close();
+    await once(server, 'close');
+  });
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests };
+}
+
+/** The data tables as db:reset leaves them. */
+const SEEDED = {
+  buyer: [{ id: DEMO_BUYER_ID }],
+  catalog_item: CATALOG,
+  topup: [],
+  order: [],
+  reconciliation_run: [],
+  ledger_entry: [],
+  webhook_event: [],
+};
 
 /** The databases a command said it worked on, from its log lines. */
 function loggedDatabases(output: string): string[] {
@@ -101,28 +155,23 @@ async function addRowsToEveryTable(): Promise<void> {
 }
 
 test('db:setup keeps the rows, and db:reset restores the seed', { timeout: 60_000 }, async () => {
+  const operator = await fakeOperator();
   await addRowsToEveryTable();
   const before = await readData();
   expect(Object.values(before).filter((rows) => rows.length === 0)).toEqual([]);
 
-  const setupOutput = await run('db:setup');
+  const setupOutput = await run('db:setup', operator.url);
 
   // Also the check that the override works, before the destructive command runs.
   expect(loggedDatabases(setupOutput)).toEqual(['store_test']);
   expect(await readData()).toEqual(before);
+  expect(operator.requests).toEqual([]);
 
-  const resetOutput = await run('db:reset');
+  const resetOutput = await run('db:reset', operator.url);
 
   expect(loggedDatabases(resetOutput)).toEqual(['store_test']);
-  expect(await readData()).toEqual({
-    buyer: [{ id: DEMO_BUYER_ID }],
-    catalog_item: CATALOG,
-    topup: [],
-    order: [],
-    reconciliation_run: [],
-    ledger_entry: [],
-    webhook_event: [],
-  });
+  expect(await readData()).toEqual(SEEDED);
+  expect(operator.requests).toEqual(['POST /reset']);
 });
 
 /** Runs a root script that may fail, and returns how it ended and all that it printed. */
@@ -141,7 +190,10 @@ function attempt(
  * The environment with every database URL on a path that names no existing database, and with a
  * parameter that sends the driver to the test database. Never to the demo database.
  */
-function redirectedEnvironment(parameter: string, port?: string): NodeJS.ProcessEnv {
+function redirectedEnvironment(
+  parameter: string,
+  { port, operatorUrl }: { port?: string; operatorUrl?: string } = {},
+): NodeJS.ProcessEnv {
   const [app, owner, superuser] = [
     inject('testDatabaseUrl'),
     inject('testDatabaseOwnerUrl'),
@@ -153,7 +205,7 @@ function redirectedEnvironment(parameter: string, port?: string): NodeJS.Process
     if (port) redirected.port = port;
     return redirected.href;
   });
-  return environment(app!, owner!, superuser!);
+  return environment(app!, owner!, superuser!, operatorUrl);
 }
 
 describe.each(['dbname', 'database'])('a URL whose ?%s= names another database', (parameter) => {
@@ -172,11 +224,95 @@ describe.each(['dbname', 'database'])('a URL whose ?%s= names another database',
 
   test('is refused by db:setup before it connects', { timeout: 60_000 }, async () => {
     // Port 1: without the refusal it fails to connect, and creates no database.
-    const { exitCode, output } = await attempt('db:setup', redirectedEnvironment(parameter, '1'));
+    const { exitCode, output } = await attempt(
+      'db:setup',
+      redirectedEnvironment(parameter, { port: '1' }),
+    );
 
     expect(exitCode).not.toBe(0);
     expect(output).toContain('database URL');
     expect(output).not.toContain('Cannot reach');
+  });
+});
+
+describe('db:reset and the operator', () => {
+  /** Runs db:reset on a filled database, and expects it to reset the rows but not the operator. */
+  async function expectOperatorNotReset(operatorUrl: string): Promise<string> {
+    (await resetDatabase(sql))._unsafeUnwrap();
+    await addRowsToEveryTable();
+
+    const { exitCode, output } = await attempt('db:reset', testEnvironment(operatorUrl));
+
+    expect(exitCode).not.toBe(0);
+    expect(output).toContain('operator was not reset');
+    expect(await readData()).toEqual(SEEDED);
+    return output;
+  }
+
+  test.each([500, 302])(
+    'db:reset fails when the operator answers %i, with the rows reset',
+    { timeout: 60_000 },
+    async (status) => {
+      const operator = await fakeOperator(status);
+
+      await expectOperatorNotReset(operator.url);
+
+      expect(operator.requests).toEqual(['POST /reset']);
+    },
+  );
+
+  test(
+    'db:reset fails when no operator listens, with the rows reset',
+    { timeout: 60_000 },
+    async () => {
+      // A port from the operating system, closed again, so that fetch really tries to connect.
+      const server = createServer().listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const { port } = server.address() as AddressInfo;
+      server.close();
+      await once(server, 'close');
+
+      const output = await expectOperatorNotReset(`http://127.0.0.1:${port}`);
+
+      expect(output).toContain(`ECONNREFUSED 127.0.0.1:${port}`);
+    },
+  );
+
+  test(
+    'db:reset gives up on an operator that does not answer, with the rows reset',
+    { timeout: 60_000 },
+    async () => {
+      const operator = await fakeOperator('silent');
+
+      const output = await expectOperatorNotReset(operator.url);
+
+      expect(output).toContain('timeout');
+      expect(operator.requests).toEqual(['POST /reset']);
+    },
+  );
+
+  test.each<[string, (operatorUrl: string) => NodeJS.ProcessEnv]>([
+    ['a refused database URL', (url) => redirectedEnvironment('dbname', { operatorUrl: url })],
+    [
+      'a database server that cannot be reached',
+      (url) => {
+        const [app, owner] = [inject('testDatabaseUrl'), inject('testDatabaseOwnerUrl')].map(
+          (databaseUrl) => {
+            const moved = new URL(databaseUrl);
+            moved.port = '1';
+            return moved.href;
+          },
+        );
+        return environment(app!, owner!, owner!, url);
+      },
+    ],
+  ])('db:reset with %s sends the operator nothing', { timeout: 60_000 }, async (_name, env) => {
+    const operator = await fakeOperator();
+
+    const { exitCode } = await attempt('db:reset', env(operator.url));
+
+    expect(exitCode).not.toBe(0);
+    expect(operator.requests).toEqual([]);
   });
 });
 
