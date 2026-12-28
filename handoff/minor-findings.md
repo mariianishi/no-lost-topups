@@ -69,8 +69,6 @@ From T07:
 - The test webhook receiver is partly duplicated between `webhooks.test.ts` and `scenarios.test.ts`, and the log reader between two e2e specs.
 
 From T08:
-- For T12: add a test that a top-up left `pending` by a 503, with no operator id, is completed by reconciliation, see `docs/decisions/api.md`.
-  T09 added the webhook test.
 - `POST /topups` accepts any `Content-Type` and needs no authentication, so a web page open on this machine could send it.
   Read in the code, not tried.
 - A `DATABASE_URL` exported in the user's shell overrides `.env` for the `api` container.
@@ -95,3 +93,13 @@ From T11:
 - `GET /history` accepts a valid cursor with characters such as `!!!!` appended, because the base64url decoder skips them, although a bad cursor should get 400.
   Tried with `curl`: 200.
   The fix is in `readCursor` of `apps/api/src/history/cursor.ts`.
+
+From T12:
+- An unreadable payment in the operator's list is logged with the run id and the reason only, so nobody can tell which payment it was.
+- For T19 and T20: each batch of a run reads all `pending` and `failed` top-ups by status, old `failed` ones included, then filters and sorts them.
+  Read in the code, the query plan was not checked.
+- A run logs nothing for a `failed` top-up older than 24 hours whose payment succeeded, so money taken and not credited would go unnoticed.
+  It is final by the decision of 2026-12-26.
+
+From T13:
+- For T31: each periodic run is recorded, so the 20 newest runs can all be empty, and a list of recovered operations has to look past them.
