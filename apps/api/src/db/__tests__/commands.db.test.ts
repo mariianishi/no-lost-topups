@@ -10,7 +10,7 @@ import { withNamedDatabase, type Database } from "../connection.js";
 import { resetDatabase } from "../reset.js";
 import { CATALOG, DEMO_BUYER_ID } from "../seed.js";
 import { prepareDatabase } from "../setup.js";
-import { connectAsOwner } from "../testing/test-database.js";
+import { connectAsOwner } from "../test-support/test-database.js";
 
 const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
 // fetch refuses port 1 before it opens a connection, so no operator can be reached there. A test

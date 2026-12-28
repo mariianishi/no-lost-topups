@@ -28,7 +28,7 @@ export default defineConfig({
                 test: {
                     name: "database",
                     include: [DATABASE_TESTS],
-                    globalSetup: ["apps/api/src/db/testing/global-setup.ts"],
+                    globalSetup: ["apps/api/src/db/test-support/global-setup.ts"],
                     // They share one test database, so the files run one after the other.
                     fileParallelism: false,
                 },

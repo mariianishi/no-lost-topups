@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type { Database } from "../connection.js";
-import { connectAsOwner, connectAsReadOnly } from "../testing/test-database.js";
+import { connectAsOwner, connectAsReadOnly } from "../test-support/test-database.js";
 
 const INSUFFICIENT_PRIVILEGE = { code: "42501" };
 const LATER_TABLE = "probe_created_after_setup";

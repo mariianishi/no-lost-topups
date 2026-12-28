@@ -99,6 +99,6 @@ Tests read the source too, so `pnpm test` needs no build.
 ## 2026-12-28 Where test files go
 Decision: unit and database tests live in a `__tests__` folder next to the code they test, for example `apps/api/src/db/__tests__/ledger.db.test.ts`.
 The tests of the hooks are in `.claude/hooks/__tests__/`, and the end-to-end tests stay in `e2e/`.
-A test helper that is not a test file stays where it is, such as `apps/api/src/db/testing/`.
+A test helper that is not a test file stays where it is, such as `apps/api/src/db/test-support/`.
 Why: the source folders list only the code, and a test is still one step from what it tests.
 Rejected: test files beside the source files, one test folder for the whole repository.

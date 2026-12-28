@@ -7,7 +7,7 @@ import { createApp, type AppOptions } from "../app.js";
 import type { Database } from "../db/connection.js";
 import { resetDatabase } from "../db/reset.js";
 import { DEMO_BUYER_ID } from "../db/seed.js";
-import { connectAsApp, connectAsOwner } from "../db/testing/test-database.js";
+import { connectAsApp, connectAsOwner } from "../db/test-support/test-database.js";
 
 // The app runs as store_app. The owner empties the tables, and sets what a test needs to find.
 let sql: Database;

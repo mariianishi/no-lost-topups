@@ -4,7 +4,7 @@ import type { Database, Transaction } from "../connection.js";
 import { appendLedgerEntry, getBalance, type NewLedgerEntry } from "../ledger.js";
 import { resetDatabase } from "../reset.js";
 import { DEMO_BUYER_ID } from "../seed.js";
-import { connectAsApp, connectAsOwner } from "../testing/test-database.js";
+import { connectAsApp, connectAsOwner } from "../test-support/test-database.js";
 
 const OTHER_BUYER_ID = 2;
 const UNIQUE_VIOLATION = "23505";
