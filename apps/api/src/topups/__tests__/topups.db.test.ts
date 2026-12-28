@@ -3,11 +3,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { createApp, type AppOptions } from "../app.js";
-import type { Database } from "../db/connection.js";
-import { resetDatabase } from "../db/reset.js";
-import { DEMO_BUYER_ID } from "../db/seed.js";
-import { connectAsApp, connectAsOwner } from "../db/test-support/test-database.js";
+import { createApp, type AppOptions } from "../../app.js";
+import type { Database } from "../../db/connection.js";
+import { resetDatabase } from "../../db/reset.js";
+import { DEMO_BUYER_ID } from "../../db/seed.js";
+import { connectAsApp, connectAsOwner } from "../../db/test-support/test-database.js";
 
 // The app runs as store_app. The owner empties the tables, and sets what a test needs to find.
 let sql: Database;

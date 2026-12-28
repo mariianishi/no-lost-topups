@@ -4,10 +4,10 @@ import { paymentFields } from "@no-lost-topups/shared/schemas";
 import { type } from "arktype";
 import { Hono } from "hono";
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
-import type { Database } from "./db/connection.js";
-import { DEMO_BUYER_ID } from "./db/seed.js";
-import { addOrFindTopup, setOperatorOperationId, type Topup } from "./db/topups.js";
-import { createOperatorPayment } from "./operator-payments.js";
+import type { Database } from "../db/connection.js";
+import { DEMO_BUYER_ID } from "../db/seed.js";
+import { addOrFindTopup, setOperatorOperationId, type Topup } from "../db/topups.js";
+import { createOperatorPayment } from "../operator-payments.js";
 
 // Postgres stores no NUL, and writes every unpaired surrogate as the same character, which would
 // make one key out of different ones.
@@ -62,10 +62,10 @@ function requestTopup(
         });
 }
 
-export function createTopupRoutes(options: TopupOptions): Hono {
-    const routes = new Hono();
+export function createTopup(options: TopupOptions): Hono {
+    const app = new Hono();
 
-    routes.post("/topups", async (context) => {
+    app.post("/topups", async (context) => {
         const startedAt = performance.now();
         const duration = () => Math.round(performance.now() - startedAt);
         // A body that is not JSON is refused like a wrong one.
@@ -93,7 +93,7 @@ export function createTopupRoutes(options: TopupOptions): Hono {
         );
     });
 
-    return routes;
+    return app;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

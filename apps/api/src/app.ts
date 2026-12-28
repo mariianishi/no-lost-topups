@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { createTopupRoutes, type TopupOptions } from "./topups.js";
+import { healthRoutes } from "./health/index.js";
+import { topupRoutes, type TopupOptions } from "./topups/index.js";
 
 export function createApp(options: AppOptions): Hono {
     const app = new Hono();
 
-    app.get("/health", (context) => context.json({ status: "ok" }));
-    app.route("/", createTopupRoutes(options));
+    app.route("/", healthRoutes());
+    app.route("/", topupRoutes(options));
 
     return app;
 }
