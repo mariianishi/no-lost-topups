@@ -3,25 +3,6 @@ import { err, ok, ResultAsync, type Result } from "neverthrow";
 import type { Database, Transaction } from "./connection.js";
 import { wrapError } from "./errors.js";
 
-/** What changed the balance. A recovered top-up also names the run that found it. */
-export type LedgerCause =
-    | { kind: "topup"; topupId: string; source: "webhook" }
-    | { kind: "topup"; topupId: string; source: "reconciliation"; reconciliationRunId: string }
-    | { kind: "order_payment"; orderId: string };
-
-export type NewLedgerEntry = LedgerCause & {
-    buyerId: number;
-    /** Signed: positive for a top-up, negative for the payment of an order. */
-    amountCents: number;
-};
-
-/** The top-up or order of an entry, with the amount that its entry must hold. */
-interface CauseRow {
-    buyer_id: number;
-    amount_cents: number;
-    status: string;
-}
-
 async function readCause(tx: Transaction, entry: NewLedgerEntry): Promise<CauseRow | undefined> {
     const [row] =
         entry.kind === "topup"
@@ -94,4 +75,27 @@ export function getBalance(sql: Database | Transaction, buyerId: number): Result
         return Number(row!.balance);
     };
     return ResultAsync.fromPromise(read(), wrapError("Cannot read the balance"));
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/** What changed the balance. A recovered top-up also names the run that found it. */
+export type LedgerCause =
+    | { kind: "topup"; topupId: string; source: "webhook" }
+    | { kind: "topup"; topupId: string; source: "reconciliation"; reconciliationRunId: string }
+    | { kind: "order_payment"; orderId: string };
+
+export type NewLedgerEntry = LedgerCause & {
+    buyerId: number;
+    /** Signed: positive for a top-up, negative for the payment of an order. */
+    amountCents: number;
+};
+
+/** The top-up or order of an entry, with the amount that its entry must hold. */
+interface CauseRow {
+    buyer_id: number;
+    amount_cents: number;
+    status: string;
 }

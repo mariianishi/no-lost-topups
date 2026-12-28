@@ -1,11 +1,5 @@
 import { err, ok, Result } from "neverthrow";
 
-export interface DatabaseAddress {
-    database: string;
-    /** Host and port, safe to log: it holds no credentials. */
-    server: string;
-}
-
 // Without "//", everything after the scheme would be read as the database name.
 const SCHEME = /^postgres(ql)?:\/\//i;
 // The first "/", "?" or "#" ends the host part. One of them left unencoded in a password makes the
@@ -56,11 +50,6 @@ export function parseDatabaseUrl(url: string): Result<DatabaseAddress, Error> {
     return ok({ database, server });
 }
 
-export interface DatabaseLogin extends DatabaseAddress {
-    user: string;
-    password: string;
-}
-
 function percentDecode(text: string): Result<string, Error> {
     try {
         return ok(decodeURIComponent(text));
@@ -87,4 +76,19 @@ export function maintenanceUrl(url: string): string {
     const maintenance = new URL(url);
     maintenance.pathname = "/postgres";
     return maintenance.href;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface DatabaseAddress {
+    database: string;
+    /** Host and port, safe to log: it holds no credentials. */
+    server: string;
+}
+
+export interface DatabaseLogin extends DatabaseAddress {
+    user: string;
+    password: string;
 }

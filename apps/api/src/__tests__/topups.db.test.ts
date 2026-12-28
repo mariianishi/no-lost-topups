@@ -13,16 +13,6 @@ import { connectAsApp, connectAsOwner } from "../db/test-support/test-database.j
 let sql: Database;
 let owner: Database;
 
-/** What the store asks the operator for. */
-interface Order {
-    reference: string;
-    amount_cents: number;
-}
-
-/** What the fake operator answers, or nothing at all. */
-type Answer = { status: number; body?: string; headers?: Record<string, string> } | "never";
-type Answering = (order: Order) => Answer | Promise<Answer>;
-
 /** A payment as the operator returns it, with an id that shows which top-up it is for. */
 const paymentOf = (order: Order, changes: Record<string, unknown> = {}) => ({
     id: `payment-of-${order.reference}`,
@@ -433,3 +423,17 @@ describe("when the database fails", () => {
         expect(response).toEqual(INTERNAL);
     });
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/** What the store asks the operator for. */
+interface Order {
+    reference: string;
+    amount_cents: number;
+}
+
+/** What the fake operator answers, or nothing at all. */
+type Answer = { status: number; body?: string; headers?: Record<string, string> } | "never";
+type Answering = (order: Order) => Answer | Promise<Answer>;

@@ -4,23 +4,7 @@ import { ResultAsync } from "neverthrow";
 import type { Database } from "./connection.js";
 import { wrapError } from "./errors.js";
 
-/** A top-up as the store shows it. */
-export interface Topup {
-    id: string;
-    amount_cents: number;
-    status: "pending" | "confirmed" | "failed";
-    status_reason: "operator_declined" | "amount_mismatch" | "currency_mismatch" | "not_found" | null;
-    operator_operation_id: string | null;
-    created_at: Date;
-}
-
 const COLUMNS = ["id", "amount_cents", "status", "status_reason", "operator_operation_id", "created_at"];
-
-export interface NewTopup {
-    buyerId: number;
-    amountCents: number;
-    idempotencyKey: string;
-}
 
 /**
  * Adds a pending top-up, or reads the one that already has the key. The unique key decides which of
@@ -63,4 +47,24 @@ export function setOperatorOperationId(sql: Database, topupId: string, operation
         return current!;
     };
     return ResultAsync.fromPromise(run(), wrapError("Cannot record the operator payment"));
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/** A top-up as the store shows it. */
+export interface Topup {
+    id: string;
+    amount_cents: number;
+    status: "pending" | "confirmed" | "failed";
+    status_reason: "operator_declined" | "amount_mismatch" | "currency_mismatch" | "not_found" | null;
+    operator_operation_id: string | null;
+    created_at: Date;
+}
+
+export interface NewTopup {
+    buyerId: number;
+    amountCents: number;
+    idempotencyKey: string;
 }

@@ -193,14 +193,6 @@ test("a pool does not type check where a transaction is needed", () => {
     expectTypeOf<Database>().not.toExtend<Parameters<typeof appendLedgerEntry>[0]>();
 });
 
-interface Causes {
-    topup: string;
-    pendingTopup: string;
-    failedTopup: string;
-    order: string;
-    rejectedOrder: string;
-}
-
 /** A top-up of 5000 and an order of 3000 of buyer 1, and the ones that get no entry. */
 async function insertCauses(): Promise<Causes> {
     return {
@@ -330,3 +322,15 @@ describe("the database", () => {
         });
     });
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface Causes {
+    topup: string;
+    pendingTopup: string;
+    failedTopup: string;
+    order: string;
+    rejectedOrder: string;
+}

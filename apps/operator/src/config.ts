@@ -16,17 +16,6 @@ const config = {
 
 export default config;
 
-export interface WebhookSettings {
-    /** Where the store receives webhooks. */
-    url: string;
-    /** Shared with the store, which checks the signatures with it. */
-    secret: string;
-    /** How long one attempt waits for an answer. */
-    timeoutMs: number;
-    /** The wait before each retry, so their number is the number of retries. */
-    retryDelaysMs: number[];
-}
-
 // 2147483647 is the longest delay of a timer in Node, which fires a longer one after 1 ms.
 const timeout = type("string.integer.parse").to("1 <= number.integer <= 2147483647");
 const delay = type("string.integer.parse").to("0 <= number.integer <= 2147483647");
@@ -82,4 +71,19 @@ export function webhookSettings(env: NodeJS.ProcessEnv): Result<WebhookSettings,
             retryDelaysMs: yield* retryDelaysMs(env),
         });
     });
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface WebhookSettings {
+    /** Where the store receives webhooks. */
+    url: string;
+    /** Shared with the store, which checks the signatures with it. */
+    secret: string;
+    /** How long one attempt waits for an answer. */
+    timeoutMs: number;
+    /** The wait before each retry, so their number is the number of retries. */
+    retryDelaysMs: number[];
 }

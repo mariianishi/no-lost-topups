@@ -50,15 +50,6 @@ async function insertOrder(values: Record<string, string | number> = {}): Promis
     return order!.id;
 }
 
-interface LedgerRow {
-    kind: string;
-    amount_cents: number;
-    topup_id: string | null;
-    order_id: string | null;
-    source: string | null;
-    reconciliation_run_id: string | null;
-}
-
 function insertLedgerEntry(row: Partial<LedgerRow> & Pick<LedgerRow, "kind" | "amount_cents">) {
     return sql`insert into ledger_entry ${sql({ buyer_id: DEMO_BUYER_ID, ...row })}`;
 }
@@ -229,3 +220,16 @@ test.each(["testDatabaseUrl", "testDatabaseOwnerUrl"] as const)(
         expect(message).toBe('Refusing the database "postgres": its name does not end with _test');
     },
 );
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface LedgerRow {
+    kind: string;
+    amount_cents: number;
+    topup_id: string | null;
+    order_id: string | null;
+    source: string | null;
+    reconciliation_run_id: string | null;
+}

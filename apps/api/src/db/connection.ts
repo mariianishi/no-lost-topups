@@ -5,9 +5,6 @@ import config from "../config.js";
 import { parseDatabaseUrl } from "./database-url.js";
 import { wrapError } from "./errors.js";
 
-export type Database = postgres.Sql;
-export type Transaction = postgres.TransactionSql;
-
 /** Opens a pool and checks that the server answers. The caller ends the pool. */
 export function openDatabase(url: string, poolSize: number = config.database.poolSize): ResultAsync<Database, Error> {
     return parseDatabaseUrl(url).asyncAndThen(({ server }) => {
@@ -77,3 +74,10 @@ export function withNamedDatabase<T>(
         1,
     );
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type Database = postgres.Sql;
+export type Transaction = postgres.TransactionSql;

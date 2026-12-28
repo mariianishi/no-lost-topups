@@ -10,8 +10,6 @@ export const READONLY_ROLE = "agent_readonly";
 
 export const ROLES = [OWNER_ROLE, APP_ROLE, READONLY_ROLE] as const;
 
-export type RolePasswords = Record<(typeof ROLES)[number], string>;
-
 /**
  * Creates the role if it is missing, and sets its password again. The role can log in and has no
  * special right. Needs the superuser.
@@ -38,3 +36,9 @@ export async function createRole(tx: Transaction, role: string, password: string
         throw new Error(`Cannot set the password of the role ${role}: ${toError(error).message}`);
     });
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type RolePasswords = Record<(typeof ROLES)[number], string>;

@@ -20,15 +20,6 @@ test.afterEach(async ({ request }) => {
     expect((await request.post("/reset")).status()).toBe(204);
 });
 
-interface WebhookLine {
-    timestamp: string;
-    message: string;
-    event_id: string;
-    payment_id: string;
-    attempt: number;
-    status?: number;
-}
-
 /** The lines that the operator has logged about the webhook of one payment, oldest first. */
 async function webhookLines(paymentId: string): Promise<WebhookLine[]> {
     // Only the last minutes, which cover a whole test, because the log grows as long as the stack
@@ -107,3 +98,16 @@ test("the reset cancels the retry that a webhook is waiting for", async ({ reque
 
     expect((await webhookLines(paymentId)).map(summary)).toEqual([failed(1)]);
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface WebhookLine {
+    timestamp: string;
+    message: string;
+    event_id: string;
+    payment_id: string;
+    attempt: number;
+    status?: number;
+}

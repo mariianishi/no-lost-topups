@@ -13,23 +13,6 @@ test.afterEach(async ({ request }) => {
     expect((await request.post("/reset")).status()).toBe(204);
 });
 
-interface Payment {
-    id: string;
-    reference: string;
-    amount_cents: number;
-    currency: string;
-    status: string;
-    created_at: string;
-}
-
-interface OperatorLine {
-    timestamp: string;
-    message: string;
-    event_id?: string;
-    payment_id?: string;
-    attempt?: number;
-}
-
 /** The lines that the operator has logged about one payment, oldest first. */
 async function linesOf(paymentId: string): Promise<OperatorLine[]> {
     // Only the last minutes, which cover a whole test, because the log grows as long as the stack
@@ -142,3 +125,24 @@ test("deliver again: after another scenario the webhook is sent at once", async 
     expect(payment.status).toBe("succeeded");
     expect(after(payment, await firstAttempt(payment.id, 5_000))).toBeLessThanOrEqual(5_000);
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface Payment {
+    id: string;
+    reference: string;
+    amount_cents: number;
+    currency: string;
+    status: string;
+    created_at: string;
+}
+
+interface OperatorLine {
+    timestamp: string;
+    message: string;
+    event_id?: string;
+    payment_id?: string;
+    attempt?: number;
+}

@@ -3,22 +3,6 @@ import { requireVariable } from "../config.js";
 import { parseDatabaseLogin, parseDatabaseUrl, type DatabaseLogin } from "./database-url.js";
 import { APP_ROLE, OWNER_ROLE, READONLY_ROLE, type RolePasswords } from "./roles.js";
 
-export interface DatabaseSettings {
-    database: string;
-    server: string;
-    ownerUrl: string;
-    appUrl: string;
-    ownerPassword: string;
-    appPassword: string;
-}
-
-export interface SetupConfig {
-    superuserUrl: string;
-    demo: DatabaseSettings;
-    test: DatabaseSettings;
-    passwords: RolePasswords;
-}
-
 function readLogin(
     env: NodeJS.ProcessEnv,
     variable: string,
@@ -110,4 +94,24 @@ export function readSetupConfig(env: NodeJS.ProcessEnv): Result<SetupConfig, Err
             },
         });
     });
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface DatabaseSettings {
+    database: string;
+    server: string;
+    ownerUrl: string;
+    appUrl: string;
+    ownerPassword: string;
+    appPassword: string;
+}
+
+export interface SetupConfig {
+    superuserUrl: string;
+    demo: DatabaseSettings;
+    test: DatabaseSettings;
+    passwords: RolePasswords;
 }

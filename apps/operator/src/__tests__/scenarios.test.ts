@@ -36,17 +36,6 @@ afterEach(() => {
 
 const logged = (message: string) => lines.filter(([line]) => line === message).map(([, fields]) => fields);
 
-interface Arrival {
-    headers: IncomingHttpHeaders;
-    body: string;
-    arrivedAt: number;
-}
-
-interface Event {
-    event_id: string;
-    payment: Payment;
-}
-
 /** A receiver of the test's own on a free port. It closes when the test ends. */
 async function receiver(
     status: (body: string, earlier: Arrival[]) => number = () => 200,
@@ -532,3 +521,18 @@ describe("the test controls, switched off", () => {
         expect(result._unsafeUnwrapErr().message).toContain("OPERATOR_TEST_CONTROLS");
     });
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface Arrival {
+    headers: IncomingHttpHeaders;
+    body: string;
+    arrivedAt: number;
+}
+
+interface Event {
+    event_id: string;
+    payment: Payment;
+}

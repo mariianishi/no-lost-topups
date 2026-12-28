@@ -1,8 +1,6 @@
 import { Hono } from "hono";
 import { createTopupRoutes, type TopupOptions } from "./topups.js";
 
-export type AppOptions = TopupOptions;
-
 export function createApp(options: AppOptions): Hono {
     const app = new Hono();
 
@@ -11,3 +9,9 @@ export function createApp(options: AppOptions): Hono {
 
     return app;
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type AppOptions = TopupOptions;

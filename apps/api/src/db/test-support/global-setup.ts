@@ -10,18 +10,6 @@ import { prepareDatabase, setupRolesAndDatabases } from "../setup.js";
 import { checkTestDatabaseUrl } from "../test-database-guard.js";
 import { openTestDatabase } from "./test-database.js";
 
-declare module "vitest" {
-    export interface ProvidedContext {
-        /** The test database, as store_app. */
-        testDatabaseUrl: string;
-        /** The test database, as store_owner. */
-        testDatabaseOwnerUrl: string;
-        /** Only to pass on to the commands that the tests run. No test connects with it. */
-        superuserUrl: string;
-        readonlyPassword: string;
-    }
-}
-
 const ENV_FILE = fileURLToPath(new URL("../../../../../.env", import.meta.url));
 
 export default async function setup(project: TestProject): Promise<void> {
@@ -50,4 +38,20 @@ export default async function setup(project: TestProject): Promise<void> {
     project.provide("testDatabaseOwnerUrl", test.ownerUrl);
     project.provide("superuserUrl", superuserUrl);
     project.provide("readonlyPassword", passwords.agent_readonly);
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+declare module "vitest" {
+    export interface ProvidedContext {
+        /** The test database, as store_app. */
+        testDatabaseUrl: string;
+        /** The test database, as store_owner. */
+        testDatabaseOwnerUrl: string;
+        /** Only to pass on to the commands that the tests run. No test connects with it. */
+        superuserUrl: string;
+        readonlyPassword: string;
+    }
 }

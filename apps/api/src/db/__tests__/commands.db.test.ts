@@ -305,8 +305,6 @@ describe("db:reset and the operator", () => {
     });
 });
 
-type Work = (sql: Database) => ResultAsync<unknown, Error>;
-
 // db:reset runs resetDatabase this way, and db:setup runs prepareDatabase this way.
 test.each<[string, Work]>([
     ["resetDatabase", resetDatabase],
@@ -354,3 +352,9 @@ test(
         }
     },
 );
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+type Work = (sql: Database) => ResultAsync<unknown, Error>;

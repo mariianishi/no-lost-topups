@@ -8,15 +8,6 @@ import { toError } from "./db/errors.js";
 /** What the store reads of the operator's answer. The rest of the payment decides nothing here. */
 const operatorPayment = type({ id: "string >= 1", reference: "string" });
 
-export interface PaymentOrder {
-    /** The id of the top-up. The operator makes one payment for it, however often it is asked. */
-    reference: string;
-    amount_cents: number;
-}
-
-/** Why one attempt made no payment: the status of the answer, or why there was none. */
-type Failure = { status: number; reason?: string } | { status?: never; reason: string };
-
 /** A timeout, a network error or a 5xx answer may pass. Any other answer would come again. */
 const isWorthRetrying = ({ status }: Failure) => status === undefined || status >= 500;
 
@@ -82,3 +73,16 @@ export function createOperatorPayment(
     };
     return new ResultAsync(attempts());
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface PaymentOrder {
+    /** The id of the top-up. The operator makes one payment for it, however often it is asked. */
+    reference: string;
+    amount_cents: number;
+}
+
+/** Why one attempt made no payment: the status of the answer, or why there was none. */
+type Failure = { status: number; reason?: string } | { status?: never; reason: string };

@@ -2,53 +2,6 @@
 import { randomUUID } from "node:crypto";
 import { err, ok, type Result } from "neverthrow";
 
-export type PaymentStatus = "processing" | "succeeded" | "failed";
-
-export interface Payment {
-    id: string;
-    reference: string;
-    amount_cents: number;
-    /** USD, unless a test control changed it. */
-    currency: string;
-    status: PaymentStatus;
-    created_at: string;
-}
-
-/** What a test control can change in a payment. */
-export type PaymentChanges = Partial<Pick<Payment, "amount_cents" | "currency" | "status">>;
-
-export interface PaymentPage {
-    payments: Payment[];
-    next_cursor: string | null;
-}
-
-export interface PaymentQuery {
-    reference?: string;
-    /** Only payments created at this moment or later. */
-    since?: Date;
-    limit: number;
-    /** Only payments after this position in creation order, and 0 for all of them. */
-    after: number;
-}
-
-export interface PaymentStore {
-    /**
-     * A reference has one payment. Asking for it again, with the amount it was first asked for,
-     * returns that payment as it is now. The status is the one of a new payment.
-     */
-    create(
-        reference: string,
-        amountCents: number,
-        status: PaymentStatus,
-    ): Result<{ payment: Payment; created: boolean }, "reference_conflict">;
-    get(id: string): Result<Payment, "not_found">;
-    update(id: string, changes: PaymentChanges): Result<Payment, "not_found">;
-    /** A page of payments, oldest first. */
-    list(query: PaymentQuery): PaymentPage;
-    /** Removes every payment, and returns how many there were. */
-    reset(): number;
-}
-
 // A cursor is opaque to the caller. It holds the position of the last payment of a page.
 function encodeCursor(position: number): string {
     return Buffer.from(String(position)).toString("base64url");
@@ -132,4 +85,55 @@ export function createPaymentStore(now: () => Date): PaymentStore {
             return count;
         },
     };
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type PaymentStatus = "processing" | "succeeded" | "failed";
+
+export interface Payment {
+    id: string;
+    reference: string;
+    amount_cents: number;
+    /** USD, unless a test control changed it. */
+    currency: string;
+    status: PaymentStatus;
+    created_at: string;
+}
+
+/** What a test control can change in a payment. */
+export type PaymentChanges = Partial<Pick<Payment, "amount_cents" | "currency" | "status">>;
+
+export interface PaymentPage {
+    payments: Payment[];
+    next_cursor: string | null;
+}
+
+export interface PaymentQuery {
+    reference?: string;
+    /** Only payments created at this moment or later. */
+    since?: Date;
+    limit: number;
+    /** Only payments after this position in creation order, and 0 for all of them. */
+    after: number;
+}
+
+export interface PaymentStore {
+    /**
+     * A reference has one payment. Asking for it again, with the amount it was first asked for,
+     * returns that payment as it is now. The status is the one of a new payment.
+     */
+    create(
+        reference: string,
+        amountCents: number,
+        status: PaymentStatus,
+    ): Result<{ payment: Payment; created: boolean }, "reference_conflict">;
+    get(id: string): Result<Payment, "not_found">;
+    update(id: string, changes: PaymentChanges): Result<Payment, "not_found">;
+    /** A page of payments, oldest first. */
+    list(query: PaymentQuery): PaymentPage;
+    /** Removes every payment, and returns how many there were. */
+    reset(): number;
 }

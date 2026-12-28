@@ -8,13 +8,6 @@ import { DEMO_BUYER_ID } from "./db/seed.js";
 import { addOrFindTopup, setOperatorOperationId, type Topup } from "./db/topups.js";
 import { createOperatorPayment } from "./operator-payments.js";
 
-export interface TopupOptions {
-    database: Database;
-    operatorUrl: string;
-    /** How long one attempt of the operator call waits. */
-    operatorTimeoutMs?: number;
-}
-
 // Postgres stores no NUL, and writes every unpaired surrogate as the same character, which would
 // make one key out of different ones.
 const idempotencyKey = type("1 <= string <= 200").narrow(
@@ -27,14 +20,6 @@ const createTopupBody = type({
     amount_cents: "1 <= number.integer <= 2147483647",
     idempotency_key: idempotencyKey,
 });
-
-type CreateTopup = typeof createTopupBody.infer;
-
-interface Failure {
-    error: "idempotency_key_conflict" | "operator_unavailable" | "internal_error";
-    topupId?: string;
-    reason?: string;
-}
 
 const FAILURE_STATUS = {
     idempotency_key_conflict: 409,
@@ -108,4 +93,23 @@ export function createTopupRoutes(options: TopupOptions): Hono {
     });
 
     return routes;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface TopupOptions {
+    database: Database;
+    operatorUrl: string;
+    /** How long one attempt of the operator call waits. */
+    operatorTimeoutMs?: number;
+}
+
+type CreateTopup = typeof createTopupBody.infer;
+
+interface Failure {
+    error: "idempotency_key_conflict" | "operator_unavailable" | "internal_error";
+    topupId?: string;
+    reason?: string;
 }

@@ -12,15 +12,6 @@ test.afterEach(async ({ request }) => {
     expect((await request.post(`${OPERATOR}/reset`)).status()).toBe(204);
 });
 
-interface Topup {
-    id: string;
-    amount_cents: number;
-    status: string;
-    status_reason: string | null;
-    operator_operation_id: string | null;
-    created_at: string;
-}
-
 async function paymentsOf(request: APIRequestContext, reference: string) {
     const response = await request.get(`${OPERATOR}/payments?reference=${reference}`);
     expect(response.status()).toBe(200);
@@ -60,3 +51,16 @@ test("POST /topups makes a pending top-up with one operator payment, once per ke
     expect(conflict.status()).toBe(409);
     expect(await conflict.json()).toEqual({ error: "idempotency_key_conflict" });
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface Topup {
+    id: string;
+    amount_cents: number;
+    status: string;
+    status_reason: string | null;
+    operator_operation_id: string | null;
+    created_at: string;
+}

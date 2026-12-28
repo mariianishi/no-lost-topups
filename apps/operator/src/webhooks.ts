@@ -7,16 +7,6 @@ import { ResultAsync } from "neverthrow";
 import type { WebhookSettings } from "./config.js";
 import type { Payment } from "./payments.js";
 
-export interface Webhooks {
-    /**
-     * Makes an event of the payment as it is now, and starts sending it after the delay. It returns
-     * the id of the event at once, and never fails.
-     */
-    send(payment: Payment, delayMs?: number): string;
-    /** Drops every delayed event and waiting retry, and aborts the requests in flight. */
-    cancel(): void;
-}
-
 /** For an app without webhook settings, which has nowhere to send its events. */
 export const noWebhooks: Webhooks = {
     send: () => randomUUID(),
@@ -124,4 +114,18 @@ export function createWebhooks(settings: WebhookSettings, now: () => Date): Webh
             pending.clear();
         },
     };
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface Webhooks {
+    /**
+     * Makes an event of the payment as it is now, and starts sending it after the delay. It returns
+     * the id of the event at once, and never fails.
+     */
+    send(payment: Payment, delayMs?: number): string;
+    /** Drops every delayed event and waiting retry, and aborts the requests in flight. */
+    cancel(): void;
 }

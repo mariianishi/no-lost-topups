@@ -34,21 +34,6 @@ afterEach(() => {
 
 const messages = () => lines.map(([message]) => message);
 
-interface Arrival {
-    method: string;
-    url: string;
-    headers: IncomingHttpHeaders;
-    body: string;
-    /** When the receiver answered, and undefined while it holds the request. */
-    answeredAt?: number;
-    arrivedAt: number;
-    /** The connection went away before the receiver answered. */
-    dropped: boolean;
-}
-
-/** The status to answer with, after a wait, or no answer at all. */
-type Answer = number | { status: number; afterMs: number } | "never";
-
 async function listen(server: Server): Promise<string> {
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -342,3 +327,22 @@ describe("POST /reset", () => {
         expect(eventOf(arrivals[2]!).payment.id).toBe(later.id);
     });
 });
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+interface Arrival {
+    method: string;
+    url: string;
+    headers: IncomingHttpHeaders;
+    body: string;
+    /** When the receiver answered, and undefined while it holds the request. */
+    answeredAt?: number;
+    arrivedAt: number;
+    /** The connection went away before the receiver answered. */
+    dropped: boolean;
+}
+
+/** The status to answer with, after a wait, or no answer at all. */
+type Answer = number | { status: number; afterMs: number } | "never";

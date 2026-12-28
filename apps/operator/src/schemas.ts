@@ -20,8 +20,6 @@ export const scenarioBody = type({
     delay_seconds: "0 <= number.integer <= 3600 = 5",
 });
 
-export type ScenarioSetting = typeof scenarioBody.infer;
-
 /** What a test control changes in a payment: at least one of these, and nothing else. */
 export const changePaymentBody = type({
     "+": "reject",
@@ -59,3 +57,9 @@ export function validateJson<T>(
 ): ResultAsync<T, "invalid_request"> {
     return ResultAsync.fromPromise(body, () => "invalid_request" as const).andThen((data) => validate(schema, data));
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type ScenarioSetting = typeof scenarioBody.infer;

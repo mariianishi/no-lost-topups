@@ -14,15 +14,6 @@ import {
 import { createTestControls } from "./test-controls.js";
 import { createWebhooks, noWebhooks } from "./webhooks.js";
 
-export interface AppOptions {
-    /** The clock that stamps new payments and signs their webhooks. */
-    now?: () => Date;
-    /** Without these the app sends no webhook. */
-    webhooks?: WebhookSettings;
-    /** Whether the test-only routes are on. */
-    testControls?: boolean;
-}
-
 /** One operator, with payments and a scenario of its own. */
 export function createApp({ now = () => new Date(), webhooks: settings, testControls = false }: AppOptions = {}): Hono {
     const app = new Hono();
@@ -114,4 +105,17 @@ export function createOperator(env: NodeJS.ProcessEnv, options: Pick<AppOptions,
     return Result.combine([webhookSettings(env), testControlsSetting(env)]).map(([webhooks, testControls]) =>
         createApp({ ...options, webhooks, testControls }),
     );
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface AppOptions {
+    /** The clock that stamps new payments and signs their webhooks. */
+    now?: () => Date;
+    /** Without these the app sends no webhook. */
+    webhooks?: WebhookSettings;
+    /** Whether the test-only routes are on. */
+    testControls?: boolean;
 }
