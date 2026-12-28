@@ -1,4 +1,28 @@
 {
-  "singleQuote": true,
-  "printWidth": 100
+  "$schema": "https://json.schemastore.org/prettierrc",
+  "tabWidth": 4,
+  "useTabs": false,
+  "printWidth": 120,
+  "endOfLine": "lf",
+  "semi": true,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "bracketSameLine": false,
+  "arrowParens": "always",
+  "trailingComma": "all",
+  "experimentalOperatorPosition": "start",
+  "overrides": [
+    {
+      "files": ["*.json", "*.jsonc", "*.code-workspace", "*.code-snippets"],
+      "options": { "tabWidth": 2, "trailingComma": "none" }
+    },
+    {
+      "files": ["*.code-workspace", "*.code-snippets"],
+      "options": { "parser": "jsonc" }
+    },
+    {
+      "files": ["*.yml", "*.yaml"],
+      "options": { "tabWidth": 2 }
+    }
+  ]
 }

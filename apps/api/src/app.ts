@@ -1,5 +1,24 @@
-import { Hono } from 'hono';
+import { Hono } from "hono";
+import { healthRoutes } from "./health/index.js";
+import { historyRoutes, type HistoryOptions } from "./history/index.js";
+import { orderRoutes, type OrderOptions } from "./orders/index.js";
+import { topupRoutes, type TopupOptions } from "./topups/index.js";
+import { webhookRoutes, type WebhookOptions } from "./webhooks/index.js";
 
-export const app = new Hono();
+export function createApp(options: AppOptions): Hono {
+    const app = new Hono();
 
-app.get('/health', (context) => context.json({ status: 'ok' }));
+    app.route("/", healthRoutes());
+    app.route("/", topupRoutes(options));
+    app.route("/", webhookRoutes(options));
+    app.route("/", orderRoutes(options));
+    app.route("/", historyRoutes(options));
+
+    return app;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type AppOptions = HistoryOptions & OrderOptions & TopupOptions & WebhookOptions;

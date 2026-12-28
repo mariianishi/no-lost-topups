@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API only answers a health check so far, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks, which the API answers with 404 so far.
+The API answers a health check, `POST /topups`, `POST /webhooks`, `POST /orders` and `GET /history`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -37,7 +37,7 @@ Static checks:
 Tests:
 - `pnpm test` runs the whole suite, unit and database tests, and needs Postgres from the stack.
 - `pnpm exec vitest run --project unit` runs the unit tests without Postgres.
-- `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
+- `pnpm exec vitest run packages/shared/src/__tests__/logger.test.ts` runs a single test file.
 
 End-to-end check, in a real browser against the running stack, in this order:
 1. `./init.sh` starts the stack.
@@ -46,9 +46,24 @@ End-to-end check, in a real browser against the running stack, in this order:
    It is a network call to a host that is not `localhost`, so ask first.
 3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
    It removes the mock operator's payments, resets its scenario, reads `docker compose logs`, and waits for webhook delays and retries, for over a minute.
+   It stops and starts the `api` service, and if the run is killed meanwhile, `./init.sh` starts it again.
+   It signs webhooks with the placeholder secret of `.env.example`, so the stack must use that one.
+   It leaves top-ups, orders, ledger entries and webhook events in the demo database `store`, which `pnpm run db:reset` removes, and it spends the demo balance.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
+
+Store API, by hand:
+- `curl -H 'content-type: application/json' -d '{"amount_cents":5000,"idempotency_key":"demo-key-1"}' http://localhost:3000/topups` creates a pending top-up with its operator payment, and writes to `store`.
+  The same command again returns that top-up with status 200.
+- `POST /webhooks` takes only events signed with `WEBHOOK_SECRET`.
+  The operator sends one for each new payment, and the top-up turns `confirmed` within a second under `deliver`.
+  `docker compose logs api` shows `webhook received` and `webhook processed`.
+- `curl -H 'content-type: application/json' -d '{"catalog_item_id":"phone-case","idempotency_key":"demo-order-1"}' http://localhost:3000/orders` pays $30 from the balance, or saves a `rejected` order when the balance is lower, and writes to `store`.
+  It answers 201, and the same command again returns that order with status 200.
+  The other items are `headphones` and `keyboard`.
+- `curl -i http://localhost:3000/history` answers the balance and the 20 newest top-ups and orders.
+  `curl "http://localhost:3000/history?cursor=<next_cursor>"` answers the next page.
 
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
@@ -75,6 +90,7 @@ Common failures:
 
 The environment variables are listed in `.env.example`.
 `./init.sh` does not overwrite an existing `.env`, so copy new or changed values yourself.
+`DATABASE_SERVER` stays empty on the host, and Compose sets it for the `api` service.
 A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
 

@@ -12,7 +12,7 @@ This file is split in three, so read all three:
 ## Categories
 
 Every task has one category.
-The categories are in the order the work is done, except that a planned `bug` task runs first, see "Order of work".
+The categories are in the order the work is done, except as "Deadline order" says, and a planned `bug` task runs first, see "Order of work".
 A task may depend only on tasks in the same category with a lower id, or in an earlier category.
 
 | #   | Category         | What belongs in it                                                                                                                       |
@@ -23,7 +23,7 @@ A task may depend only on tasks in the same category with a lower id, or in an e
 | 4   | `reconciliation` | The reconciliation run, which reuses the shared decision function, the periodic job and its switch, recovered marking.                    |
 | 5   | `web`            | The one-page UI: balance, Add money, shop, history, reconciliation section, mock operator panel.                                         |
 | 6   | `integration`    | Tests and checks that cross parts: the headline race check and the other race checks, recovery after a dropped webhook, isolation of two buyers, restart. |
-| 7   | `load`           | The optimization phase. The load targets are defined in `docs/decisions/testing-and-delivery.md`. It starts only when all categories before it are `done`. |
+| 7   | `load`           | The optimization phase. The load targets are defined in `docs/decisions/testing-and-delivery.md`. It starts when the required tasks before it in "Deadline order" are `done`. |
 | 8   | `delivery`       | The README for reviewers and the next engineer, the headline check made runnable, and the handoff to the next engineer. See "Delivery tasks". |
 
 `foundation` holds:
@@ -70,9 +70,17 @@ The planner works in one of two modes, and the main chat names the mode in its r
   1. A task that is `active` or `in_review`.
   2. A `planned` `bug` task that fixes a `failed` task, the lowest id first.
   3. Any other `planned` `bug` task, whatever its category, the lowest id first.
-  4. The first other `planned` task by category order, then by id.
+  4. The first other `planned` task in "Deadline order".
 - A task is not started while a task in its `depends_on` is not done.
   If the next task is waiting on a `blocked` one, the main chat asks the user.
+
+## Deadline order
+
+The user set this order on 2026-12-28, in place of the category order:
+T10, T11, T12, T13, T30, T31, T17, T19, T21, then the optional T20 and T18.
+- T12 also covers, step by step, a late webhook for a top-up that reconciliation recovered.
+- T21 writes the README before T20 and T18, and each of them updates it in its own change.
+- If T19 meets every load target, the main chat asks the user to cancel T20.
 
 ## Findings outside the task
 
@@ -125,7 +133,7 @@ Most of them are in the `web` category.
 
 ## Delivery tasks
 
-A delivery task writes the README, and it comes last, because it describes an app that runs.
+A delivery task writes the README, after the required tasks, because it describes an app that runs.
 
 - Write it only after the app runs, with commands that were really run.
   No README text is written before that.

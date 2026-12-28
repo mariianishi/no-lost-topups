@@ -21,33 +21,32 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 15:11
+2026-12-28 19:25
 
 ## Done
 
-- The `operator` category is complete and merged into `main` by pull request 2: T05 is `failed` and fixed by T29, and T06, T07 and T29 are `done`.
-- T05 and T29: mock operator payments, and `pnpm run db:reset` also resets the operator.
-  Commit `2e61355`.
-- T06: signed webhooks with retries.
-  Commit `4f27cba`.
-- T07: scenarios and test controls.
-  Commit `f9cc9c2`.
-- The category summary is `docs/summaries/operator.md`.
-  Commit `755fde2`.
-- Markdown files over 150 lines were split, and `./scripts/check-md-lines.sh` checks the limit.
-  Commit `cbbc419`, and `d24c1b1` for the handoff.
-- On `755fde2` these passed: build, typecheck, lint, format check, 548 tests, 9 end-to-end tests, the task list check, the Markdown length check, the debug-code grep (also run on `e2e/`) and the tracked `.env` check.
-  `./init.sh` ended with `Ready`.
-- One `bug` task was added, T29.
-- Pull request 2 was merged by the main chat because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/2
+- The `api` category is complete and merged into `main` by pull request 3: T08, T09, T10 and T11 are `done`.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/3
   The rule that the user merges still holds.
+- T08 creates top-ups, `5a20af5`.
+  T09 receives signed webhooks and credits once, `81619aa`.
+  T10 pays orders from the balance, `bde8227`.
+  T11 answers the history, `65f2389`.
+- The category summary is `docs/summaries/api.md`, `dd5f8d8`.
+- Chores the user asked for, between T08 and T09: tests moved to `__tests__`, a new Prettier config, `test-support/`, one config object per app, types at the bottom, `/* sql */` comments, one folder per endpoint topic, and shared payment field schemas.
+  The conventions are in `docs/decisions/stack-and-tooling.md`.
+- The remaining tasks were reordered for the deadline, see "Deadline order" in `docs/process/task-list.md`.
+  T14, T15 and T16 are `cancelled`, replaced by T30 and T31.
+- On `dd5f8d8` these passed: build, typecheck, lint, format check, 736 tests, 14 end-to-end tests, the task list check, the Markdown length check, the debug-code grep and the tracked `.env` check.
+  `./init.sh` ended with `Ready`.
+- No `bug` task was added.
 
 ## In Progress
 
 No task is `active` or `in_review`.
 
-The stack of this project was left running.
-The temporary files of this session are deleted.
+The stack of this project was left running, and the demo data is reset.
+The temporary files of this session are deleted, with the user's approval.
 
 Left outside the repository by an earlier session, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
@@ -55,9 +54,16 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. Run the loop for `api`, T08 to T11, none of them detailed yet, on `feat/api` created from `main`.
-2. Read "From T06" and "From T07" in [minor-findings.md](minor-findings.md) before T08 and T09 are detailed.
-3. Find out why commands on the ask list ran without a prompt in an earlier session, see "Blockers And Decisions".
+1. Run the loop for `reconciliation`, T12 then T13, on `feat/reconciliation` created from `main`, when the user asks.
+2. Read "From T05 and T29", "From T07" and "From T08" in [minor-findings.md](minor-findings.md) before T12 is detailed.
+   T12 has to add the reconciliation test for a top-up left `pending` by a 503.
+3. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
+   The main chat suggested a small `GET /catalog` in T30.
+4. Read the planner's note below before T30 and T31 are detailed.
+
+The behaviors of T30 and T31 are short, and `docs/product.md` still requires what they no longer name: the $50 example, "Adding...", one top-up on a double click, the header balance, "Paying..." and newest first.
+The planner judged T30 large for one round.
+T31 needs the delayed and failed scenarios and a browser path to the operator.
 
 ## Minor Findings
 
@@ -70,27 +76,17 @@ See [agent-sessions.md](agent-sessions.md).
 ## Blockers And Decisions
 
 No blockers.
+No deadline date is written in the docs.
 
-Decided by the user on 2026-12-28, in this session:
-- The operator work goes on its own branch, and the main chat pushes it after each task that passes.
-- The split of the long Markdown files, the length check, and adding the check to the exit checklist and the allowed commands.
-- `arktype` and `neverthrow` were added to `apps/operator`.
-- The operator's choices are recorded in `docs/decisions/mock-operator.md`.
-- Docker Compose falls back to a placeholder `WEBHOOK_SECRET`, and to `OPERATOR_TEST_CONTROLS=true`.
-- `POST /reset` also restores the `deliver` scenario with a 5 s delay.
-- The `pnpm run db:reset` runs for T05 and T29 were approved, and are used up.
+Decided by the user in this session:
+- The API choices of T08 to T11 are recorded in `docs/decisions/api.md`.
+- The deadline order, and one active task.
+- After end-to-end runs, `pnpm run db:reset` was approved for the `api` loop only, with an exception to the test database rule.
   `evaluator-approved.txt` is back to its header.
+- `git mv` is fine for moving files.
 
 To know:
-- Agents ran commands outside the allow list without asking.
-  The generators of T29, T06 and T07 used some of `python3`, `cp`, `cmp`, `sed -i`, heredocs and `node -e`.
-  The main chat used `node -e`, `date`, `cut` and `sed`.
-  Only the evaluator is held to the lists by a hook.
-- The evaluator's guard refused some helper commands, such as a shell loop and a compound command, and the evaluator then ran plain approved commands or did without.
-- The project guard refused a Bash command with a heredoc whose text mentioned Postgres.
-  Write such a file with the Write tool.
-- In an earlier session `git push` and `rm` ran with no permission prompt, and the cause is not known.
-  Ask in chat before a command on the ask list, and do not count on a prompt.
-- `appendLedgerEntry` needs the caller to roll back on an error, which matters for T09, T10 and T11.
+- Agents ran commands outside the allow list without asking: a T08 generator used `sleep` and `echo`, a T09 generator used `sed`, `awk`, `cut`, `printf` and `cat >>`, and the main chat used `git mv` and `sed` in the test folder move.
+- `appendLedgerEntry` needs the caller to roll back on an error, which matters for T12.
 
 Still valid from earlier sessions: see [standing-decisions.md](standing-decisions.md).

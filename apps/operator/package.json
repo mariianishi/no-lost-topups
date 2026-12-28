@@ -10,7 +10,7 @@
   "dependencies": {
     "@hono/node-server": "catalog:",
     "@no-lost-topups/shared": "workspace:*",
-    "arktype": "^2.2.10",
+    "arktype": "catalog:",
     "hono": "catalog:",
     "neverthrow": "catalog:"
   },
