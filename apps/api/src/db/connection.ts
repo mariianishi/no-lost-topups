@@ -24,7 +24,7 @@ export function openDatabase(url: string, poolSize: number = config.database.poo
         });
         const reachable = async () => {
             try {
-                await sql`select 1`;
+                await sql /* sql */ `select 1`;
                 return sql;
             } catch (error) {
                 await sql.end();
@@ -49,7 +49,7 @@ export function withDatabase<T>(
 /** Asks the server which database the connection is on, as the URL alone does not prove it. */
 function checkDatabaseName(sql: Database, database: string): ResultAsync<void, Error> {
     return ResultAsync.fromPromise(
-        sql<{ name: string }[]>`select current_database() as name`,
+        sql<{ name: string }[]> /* sql */ `select current_database() as name`,
         wrapError("Cannot read the database name"),
     ).andThen(([row]) =>
         row!.name === database

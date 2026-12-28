@@ -117,13 +117,13 @@ const rows = () =>
             operator_operation_id: string | null;
             idempotency_key: string;
         }[]
-    >`
+    > /* sql */ `
     select id, buyer_id, amount_cents, status, status_reason, operator_operation_id, idempotency_key
     from topup
   `;
 
 async function ledgerEntries(): Promise<number> {
-    const [row] = await owner<{ count: number }[]>`select count(*)::int as count from ledger_entry`;
+    const [row] = await owner<{ count: number }[]> /* sql */ `select count(*)::int as count from ledger_entry`;
     return row!.count;
 }
 
@@ -174,7 +174,7 @@ describe("one top-up for one key", () => {
         let seen: unknown;
         answer = async (order) => {
             // Another connection, which sees only what is committed.
-            seen = await owner`
+            seen = await owner /* sql */ `
         select status, operator_operation_id from topup where id = ${order.reference}
       `;
             return pays()(order);
@@ -208,7 +208,7 @@ describe("one top-up for one key", () => {
     test("a repeat returns the current status, and does not call the operator", async () => {
         const sent = newTopup();
         const first = await post(sent);
-        await owner`update topup set status = 'confirmed'`;
+        await owner /* sql */ `update topup set status = 'confirmed'`;
 
         const repeated = await post(sent);
 
@@ -222,7 +222,7 @@ describe("one top-up for one key", () => {
             answer = refuses(400);
             const sent = newTopup();
             await post(sent);
-            await owner`update topup set status = ${status}`;
+            await owner /* sql */ `update topup set status = ${status}`;
             answer = pays();
 
             const repeated = await post(sent);
@@ -249,7 +249,7 @@ describe("one top-up for one key", () => {
 
     test("what was written during the operator call is kept and returned", async () => {
         answer = async (order) => {
-            await owner`
+            await owner /* sql */ `
         update topup set status = 'confirmed', operator_operation_id = 'written-meanwhile'
         where id = ${order.reference}
       `;

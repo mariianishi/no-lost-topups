@@ -7,7 +7,7 @@ import { insertSeedRows } from "./seed.js";
 export function resetDatabase(sql: Database): ResultAsync<void, Error> {
     const reset = sql.begin(async (tx) => {
         // All tables in one statement, so the foreign keys between them do not block it.
-        await tx`
+        await tx /* sql */ `
       truncate ledger_entry, webhook_event, reconciliation_run, "order", topup, catalog_item, buyer
       restart identity
     `;

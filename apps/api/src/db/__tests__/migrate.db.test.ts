@@ -26,7 +26,7 @@ afterAll(async () => {
 test("applied migrations are not applied again", async () => {
     expect((await migrate(sql))._unsafeUnwrap()).toEqual([]);
 
-    const recorded = await sql`select name, applied_at from schema_migrations`;
+    const recorded = await sql /* sql */ `select name, applied_at from schema_migrations`;
     expect(recorded).toContainEqual({
         name: "0001_initial_schema.sql",
         applied_at: expect.any(Date) as Date,
@@ -37,7 +37,7 @@ test("a failing migration leaves no partial change and no record", async () => {
     const result = await migrate(sql, pathToFileURL(directory + sep));
 
     expect(result._unsafeUnwrapErr().message).toContain(`Migration ${BROKEN} failed`);
-    const [left] = await sql`
+    const [left] = await sql /* sql */ `
     select
       to_regclass('public.probe_half_migrated') is not null as table_exists,
       exists (select 1 from schema_migrations where name = ${BROKEN}) as recorded

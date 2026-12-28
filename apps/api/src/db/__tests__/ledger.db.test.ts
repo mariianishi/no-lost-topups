@@ -23,7 +23,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     (await resetDatabase(owner))._unsafeUnwrap();
-    await sql`insert into buyer (id) values (${OTHER_BUYER_ID})`;
+    await sql /* sql */ `insert into buyer (id) values (${OTHER_BUYER_ID})`;
 });
 
 afterAll(async () => {
@@ -39,7 +39,7 @@ async function insertTopup(amountCents: number, status = "confirmed", buyerId = 
         status,
         idempotency_key: crypto.randomUUID(),
     };
-    const [topup] = await sql<{ id: string }[]>`insert into topup ${sql(row)} returning id`;
+    const [topup] = await sql<{ id: string }[]> /* sql */ `insert into topup ${sql(row)} returning id`;
     return topup!.id;
 }
 
@@ -51,7 +51,7 @@ async function insertOrder(amountCents: number, status = "paid", buyerId = DEMO_
         status,
         idempotency_key: crypto.randomUUID(),
     };
-    const [order] = await sql<{ id: string }[]>`insert into "order" ${sql(row)} returning id`;
+    const [order] = await sql<{ id: string }[]> /* sql */ `insert into "order" ${sql(row)} returning id`;
     return order!.id;
 }
 
@@ -85,14 +85,14 @@ async function balance(buyerId = DEMO_BUYER_ID, on: Database | Transaction = sql
 
 /** The sum that the balance has to equal, added up by the test itself. */
 async function sumOfEntries(buyerId = DEMO_BUYER_ID): Promise<number> {
-    const [row] = await sql<{ total: string }[]>`
+    const [row] = await sql<{ total: string }[]> /* sql */ `
     select coalesce(sum(amount_cents), 0) as total from ledger_entry where buyer_id = ${buyerId}
   `;
     return Number(row!.total);
 }
 
 async function countEntries(): Promise<number> {
-    const [row] = await sql<{ count: number }[]>`select count(*)::int as count from ledger_entry`;
+    const [row] = await sql<{ count: number }[]> /* sql */ `select count(*)::int as count from ledger_entry`;
     return row!.count;
 }
 
@@ -137,7 +137,7 @@ describe("the balance is the sum of the entries of the buyer", () => {
 
 test("a recovered top-up is stored with its source and reconciliation run", async () => {
     const topupId = await insertTopup(5000);
-    const [run] = await sql<{ id: string }[]>`
+    const [run] = await sql<{ id: string }[]> /* sql */ `
     insert into reconciliation_run (trigger) values ('manual') returning id
   `;
 
@@ -151,7 +151,7 @@ test("a recovered top-up is stored with its source and reconciliation run", asyn
     };
     (await append(entry))._unsafeUnwrap();
 
-    const entries = await sql`select source, reconciliation_run_id from ledger_entry`;
+    const entries = await sql /* sql */ `select source, reconciliation_run_id from ledger_entry`;
     expect([...entries]).toEqual([{ source: "reconciliation", reconciliation_run_id: run!.id }]);
 });
 
@@ -174,7 +174,7 @@ test("a transaction that rolls back keeps neither the status nor the entry", asy
     const topupId = await insertTopup(5000, "pending");
 
     await sql.begin(async (tx) => {
-        await tx`update topup set status = 'confirmed' where id = ${topupId}`;
+        await tx /* sql */ `update topup set status = 'confirmed' where id = ${topupId}`;
         (await appendLedgerEntry(tx, credit(topupId, 5000)))._unsafeUnwrap();
 
         expect(await balance(DEMO_BUYER_ID, tx)).toBe(5000);
@@ -182,7 +182,7 @@ test("a transaction that rolls back keeps neither the status nor the entry", asy
         await tx.rollback();
     });
 
-    const [topup] = await sql`select status from topup where id = ${topupId}`;
+    const [topup] = await sql /* sql */ `select status from topup where id = ${topupId}`;
     expect(topup).toEqual({ status: "pending" });
     expect(await countEntries()).toBe(0);
     expect(await balance()).toBe(0);
@@ -244,14 +244,14 @@ describe("appendLedgerEntry names the mismatch and writes no row for", () => {
 // Plain SQL, so only the database stands between these statements and the tables.
 describe("the database", () => {
     function insertCredit(topupId: string, amountCents: number, buyerId = DEMO_BUYER_ID) {
-        return sql`
+        return sql /* sql */ `
       insert into ledger_entry (buyer_id, kind, amount_cents, topup_id, source)
       values (${buyerId}, 'topup', ${amountCents}, ${topupId}, 'webhook')
     `;
     }
 
     function insertDebit(orderId: string, amountCents: number, buyerId = DEMO_BUYER_ID) {
-        return sql`
+        return sql /* sql */ `
       insert into ledger_entry (buyer_id, kind, amount_cents, order_id)
       values (${buyerId}, 'order_payment', ${amountCents}, ${orderId})
     `;
@@ -285,31 +285,35 @@ describe("the database", () => {
     });
 
     test.each<[string, string, (ids: Causes) => PromiseLike<unknown>]>([
-        ["status of a top-up", TOPUP_MATCH, (ids) => sql`update topup set status = 'failed' where id = ${ids.topup}`],
+        [
+            "status of a top-up",
+            TOPUP_MATCH,
+            (ids) => sql /* sql */ `update topup set status = 'failed' where id = ${ids.topup}`,
+        ],
         [
             "amount_cents of a top-up",
             TOPUP_MATCH,
-            (ids) => sql`update topup set amount_cents = 5001 where id = ${ids.topup}`,
+            (ids) => sql /* sql */ `update topup set amount_cents = 5001 where id = ${ids.topup}`,
         ],
         [
             "buyer_id of a top-up",
             TOPUP_MATCH,
-            (ids) => sql`update topup set buyer_id = ${OTHER_BUYER_ID} where id = ${ids.topup}`,
+            (ids) => sql /* sql */ `update topup set buyer_id = ${OTHER_BUYER_ID} where id = ${ids.topup}`,
         ],
         [
             "status of an order",
             ORDER_MATCH,
-            (ids) => sql`update "order" set status = 'rejected' where id = ${ids.order}`,
+            (ids) => sql /* sql */ `update "order" set status = 'rejected' where id = ${ids.order}`,
         ],
         [
             "amount_cents of an order",
             ORDER_MATCH,
-            (ids) => sql`update "order" set amount_cents = 3001 where id = ${ids.order}`,
+            (ids) => sql /* sql */ `update "order" set amount_cents = 3001 where id = ${ids.order}`,
         ],
         [
             "buyer_id of an order",
             ORDER_MATCH,
-            (ids) => sql`update "order" set buyer_id = ${OTHER_BUYER_ID} where id = ${ids.order}`,
+            (ids) => sql /* sql */ `update "order" set buyer_id = ${OTHER_BUYER_ID} where id = ${ids.order}`,
         ],
     ])("refuses a change of the %s that has an entry", async (_name, constraint, change) => {
         const ids = await insertCauses();

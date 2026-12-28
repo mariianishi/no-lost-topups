@@ -15,7 +15,7 @@ export function addOrFindTopup(
     { buyerId, amountCents, idempotencyKey }: NewTopup,
 ): ResultAsync<{ topup: Topup; created: boolean }, Error> {
     const run = async () => {
-        const [added] = await sql<Topup[]>`
+        const [added] = await sql<Topup[]> /* sql */ `
       insert into topup (buyer_id, amount_cents, idempotency_key)
       values (${buyerId}, ${amountCents}, ${idempotencyKey})
       on conflict (idempotency_key) do nothing
@@ -23,7 +23,7 @@ export function addOrFindTopup(
     `;
         if (added) return { topup: added, created: true };
         // The app deletes no top-up, so the one that holds the key is there.
-        const [found] = await sql<Topup[]>`
+        const [found] = await sql<Topup[]> /* sql */ `
       select ${sql(COLUMNS)} from topup where idempotency_key = ${idempotencyKey}
     `;
         return { topup: found!, created: false };
@@ -37,13 +37,13 @@ export function addOrFindTopup(
  */
 export function setOperatorOperationId(sql: Database, topupId: string, operationId: string): ResultAsync<Topup, Error> {
     const run = async () => {
-        const [updated] = await sql<Topup[]>`
+        const [updated] = await sql<Topup[]> /* sql */ `
       update topup set operator_operation_id = ${operationId}
       where id = ${topupId} and operator_operation_id is null
       returning ${sql(COLUMNS)}
     `;
         if (updated) return updated;
-        const [current] = await sql<Topup[]>`select ${sql(COLUMNS)} from topup where id = ${topupId}`;
+        const [current] = await sql<Topup[]> /* sql */ `select ${sql(COLUMNS)} from topup where id = ${topupId}`;
         return current!;
     };
     return ResultAsync.fromPromise(run(), wrapError("Cannot record the operator payment"));

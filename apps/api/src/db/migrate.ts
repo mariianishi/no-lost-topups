@@ -10,10 +10,10 @@ async function applyMigration(sql: Database, directory: URL, name: string): Prom
     const statements = await readFile(new URL(name, directory), "utf8");
     return sql.begin(async (tx) => {
         await takeSetupLock(tx);
-        const recorded = await tx`select 1 from schema_migrations where name = ${name}`;
+        const recorded = await tx /* sql */ `select 1 from schema_migrations where name = ${name}`;
         if (recorded.length > 0) return false;
         await tx.unsafe(statements);
-        await tx`insert into schema_migrations (name) values (${name})`;
+        await tx /* sql */ `insert into schema_migrations (name) values (${name})`;
         return true;
     });
 }
@@ -21,7 +21,7 @@ async function applyMigration(sql: Database, directory: URL, name: string): Prom
 async function applyMigrations(sql: Database, directory: URL): Promise<string[]> {
     await sql.begin(async (tx) => {
         await takeSetupLock(tx);
-        await tx`
+        await tx /* sql */ `
       create table if not exists schema_migrations (
         name text primary key,
         applied_at timestamptz not null default now()

@@ -9,7 +9,7 @@ import { checkTestDatabaseName, checkTestDatabaseUrl } from "../test-database-gu
 /** Checks the database the server really connected to, which the URL alone does not prove. */
 export function checkConnectedDatabase(sql: Database): ResultAsync<Database, Error> {
     const check = async () => {
-        const [row] = await sql<{ name: string }[]>`select current_database() as name`;
+        const [row] = await sql<{ name: string }[]> /* sql */ `select current_database() as name`;
         const checked = checkTestDatabaseName(row!.name);
         if (checked.isErr()) await sql.end();
         return checked.map(() => sql);

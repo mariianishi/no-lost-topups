@@ -33,7 +33,7 @@ async function insertTopup(values: Record<string, string | number> = {}): Promis
         idempotency_key: crypto.randomUUID(),
         ...values,
     };
-    const [topup] = await sql<{ id: string }[]>`insert into topup ${sql(row)} returning id`;
+    const [topup] = await sql<{ id: string }[]> /* sql */ `insert into topup ${sql(row)} returning id`;
     return topup!.id;
 }
 
@@ -46,12 +46,12 @@ async function insertOrder(values: Record<string, string | number> = {}): Promis
         idempotency_key: crypto.randomUUID(),
         ...values,
     };
-    const [order] = await sql<{ id: string }[]>`insert into "order" ${sql(row)} returning id`;
+    const [order] = await sql<{ id: string }[]> /* sql */ `insert into "order" ${sql(row)} returning id`;
     return order!.id;
 }
 
 function insertLedgerEntry(row: Partial<LedgerRow> & Pick<LedgerRow, "kind" | "amount_cents">) {
-    return sql`insert into ledger_entry ${sql({ buyer_id: DEMO_BUYER_ID, ...row })}`;
+    return sql /* sql */ `insert into ledger_entry ${sql({ buyer_id: DEMO_BUYER_ID, ...row })}`;
 }
 
 const credit = (topupId: string) => ({
@@ -68,8 +68,8 @@ const debit = (orderId: string) => ({
 });
 
 test("the seed holds one buyer and the three items, and no other row", async () => {
-    const items = await sql`select id, name, price_cents from catalog_item order by id`;
-    const [counts] = await sql`
+    const items = await sql /* sql */ `select id, name, price_cents from catalog_item order by id`;
+    const [counts] = await sql /* sql */ `
     select
       (select count(*) from buyer)::int as buyers,
       (select count(*) from topup)::int as topups,
@@ -132,7 +132,7 @@ describe("the database refuses", () => {
     });
 
     test("a repeated event_id", async () => {
-        const insertEvent = () => sql`insert into webhook_event (event_id, payload) values ('evt-1', '{}')`;
+        const insertEvent = () => sql /* sql */ `insert into webhook_event (event_id, payload) values ('evt-1', '{}')`;
         await insertEvent();
 
         await expect(insertEvent()).rejects.toMatchObject({
@@ -195,7 +195,7 @@ describe("the database refuses", () => {
 
 test("a recovered credit is stored with its reconciliation run", async () => {
     const topupId = await insertTopup({ status: "confirmed" });
-    const [run] = await sql<{ id: string }[]>`
+    const [run] = await sql<{ id: string }[]> /* sql */ `
     insert into reconciliation_run (trigger) values ('manual') returning id
   `;
 
@@ -205,7 +205,7 @@ test("a recovered credit is stored with its reconciliation run", async () => {
         reconciliation_run_id: run!.id,
     });
 
-    const [entry] = await sql`select source from ledger_entry where topup_id = ${topupId}`;
+    const [entry] = await sql /* sql */ `select source from ledger_entry where topup_id = ${topupId}`;
     expect(entry).toEqual({ source: "reconciliation" });
 });
 

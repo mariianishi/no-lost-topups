@@ -6,10 +6,10 @@ import { wrapError } from "./errors.js";
 async function readCause(tx: Transaction, entry: NewLedgerEntry): Promise<CauseRow | undefined> {
     const [row] =
         entry.kind === "topup"
-            ? await tx<CauseRow[]>`
+            ? await tx<CauseRow[]> /* sql */ `
           select buyer_id, amount_cents, status from topup where id = ${entry.topupId}
         `
-            : await tx<CauseRow[]>`
+            : await tx<CauseRow[]> /* sql */ `
           select buyer_id, debit_cents as amount_cents, status from "order"
           where id = ${entry.orderId}
         `;
@@ -44,7 +44,7 @@ async function insertEntry(tx: Transaction, entry: NewLedgerEntry): Promise<void
         reconciliation_run_id:
             entry.kind === "topup" && entry.source === "reconciliation" ? entry.reconciliationRunId : null,
     };
-    await tx`insert into ledger_entry ${tx(row)}`;
+    await tx /* sql */ `insert into ledger_entry ${tx(row)}`;
 }
 
 /**
@@ -69,7 +69,7 @@ export function appendLedgerEntry(tx: Transaction, entry: NewLedgerEntry): Resul
 export function getBalance(sql: Database | Transaction, buyerId: number): ResultAsync<number, Error> {
     const read = async () => {
         // The sum is a bigint, which the driver returns as text.
-        const [row] = await sql<{ balance: string }[]>`
+        const [row] = await sql<{ balance: string }[]> /* sql */ `
       select coalesce(sum(amount_cents), 0) as balance from ledger_entry where buyer_id = ${buyerId}
     `;
         return Number(row!.balance);

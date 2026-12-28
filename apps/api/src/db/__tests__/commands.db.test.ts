@@ -112,44 +112,44 @@ function loggedDatabases(output: string): string[] {
 
 /** Every row of every data table. */
 async function readData(): Promise<Record<string, unknown[]>> {
-    const tables = await sql<{ name: string }[]>`
+    const tables = await sql<{ name: string }[]> /* sql */ `
     select relname as name from pg_class
     where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')
       and relname <> 'schema_migrations'
   `;
     const data: Record<string, unknown[]> = {};
     for (const { name } of tables) {
-        data[name] = [...(await sql`select * from ${sql(name)} order by 1`)];
+        data[name] = [...(await sql /* sql */ `select * from ${sql(name)} order by 1`)];
     }
     return data;
 }
 
 async function addRowsToEveryTable(): Promise<void> {
-    await sql`insert into buyer (id) values (2)`;
-    await sql`insert into catalog_item (id, name, price_cents) values ('cable', 'Cable', 500)`;
-    await sql`update catalog_item set price_cents = 1 where id = 'headphones'`;
-    const [topup] = await sql<{ id: string }[]>`
+    await sql /* sql */ `insert into buyer (id) values (2)`;
+    await sql /* sql */ `insert into catalog_item (id, name, price_cents) values ('cable', 'Cable', 500)`;
+    await sql /* sql */ `update catalog_item set price_cents = 1 where id = 'headphones'`;
+    const [topup] = await sql<{ id: string }[]> /* sql */ `
     insert into topup (buyer_id, amount_cents, status, idempotency_key)
     values (${DEMO_BUYER_ID}, 5000, 'confirmed', 'topup-key') returning id
   `;
-    const [order] = await sql<{ id: string }[]>`
+    const [order] = await sql<{ id: string }[]> /* sql */ `
     insert into "order" (buyer_id, catalog_item_id, amount_cents, status, idempotency_key)
     values (${DEMO_BUYER_ID}, 'phone-case', 3000, 'paid', 'order-key') returning id
   `;
-    const [reconciliation] = await sql<{ id: string }[]>`
+    const [reconciliation] = await sql<{ id: string }[]> /* sql */ `
     insert into reconciliation_run (trigger) values ('manual') returning id
   `;
-    await sql`
+    await sql /* sql */ `
     insert into ledger_entry
       (buyer_id, kind, amount_cents, topup_id, source, reconciliation_run_id)
     values
       (${DEMO_BUYER_ID}, 'topup', 5000, ${topup!.id}, 'reconciliation', ${reconciliation!.id})
   `;
-    await sql`
+    await sql /* sql */ `
     insert into ledger_entry (buyer_id, kind, amount_cents, order_id)
     values (${DEMO_BUYER_ID}, 'order_payment', -3000, ${order!.id})
   `;
-    await sql`insert into webhook_event (event_id, payload) values ('evt-1', '{}')`;
+    await sql /* sql */ `insert into webhook_event (event_id, payload) values ('evt-1', '{}')`;
 }
 
 test("db:setup keeps the rows, and db:reset restores the seed", { timeout: 60_000 }, async () => {

@@ -15,14 +15,14 @@ export const ROLES = [OWNER_ROLE, APP_ROLE, READONLY_ROLE] as const;
  * special right. Needs the superuser.
  */
 export async function createRole(tx: Transaction, role: string, password: string): Promise<void> {
-    const existing = await tx`select 1 from pg_roles where rolname = ${role}`;
-    if (existing.length === 0) await tx`create role ${tx(role)}`;
+    const existing = await tx /* sql */ `select 1 from pg_roles where rolname = ${role}`;
+    if (existing.length === 0) await tx /* sql */ `create role ${tx(role)}`;
 
     // Keeps the statement, and the password in it, out of the server log if it fails.
-    await tx`set local log_min_error_statement = panic`;
+    await tx /* sql */ `set local log_min_error_statement = panic`;
     const setLogin = async () => {
         // ALTER ROLE takes no parameters, so the server quotes the password into the statement.
-        const [alter] = await tx<{ statement: string }[]>`
+        const [alter] = await tx<{ statement: string }[]> /* sql */ `
       select format(
         'alter role %I with login nosuperuser nocreatedb nocreaterole noreplication nobypassrls password %L',
         ${role}::text,

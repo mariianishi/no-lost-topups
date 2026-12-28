@@ -9,9 +9,9 @@ import { insertSeedRows } from "./seed.js";
 import { takeSetupLock } from "./setup-lock.js";
 
 async function createDatabase(sql: Database, name: string): Promise<void> {
-    const existing = await sql`select 1 from pg_database where datname = ${name}`;
-    if (existing.length === 0) await sql`create database ${sql(name)}`;
-    await sql`alter database ${sql(name)} owner to ${sql(OWNER_ROLE)}`;
+    const existing = await sql /* sql */ `select 1 from pg_database where datname = ${name}`;
+    if (existing.length === 0) await sql /* sql */ `create database ${sql(name)}`;
+    await sql /* sql */ `alter database ${sql(name)} owner to ${sql(OWNER_ROLE)}`;
 }
 
 /**
