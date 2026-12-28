@@ -93,6 +93,24 @@ describe('refusal', () => {
     expect(refusal(command, rules)).toEqual(expect.any(String));
   });
 
+  // A wildcard in place of the package name would also match `exec <anything>`.
+  it.each([
+    'pnpm --filter @no-lost-topups/api exec rm x run build',
+    'pnpm --filter @no-lost-topups/api exec rm x run typecheck',
+    'pnpm --filter @no-lost-topups/api exec rm x run lint',
+    'pnpm --filter @no-lost-topups/api exec rm x test',
+  ])('has no allow rule that matches %s', (command) => {
+    expect(refusal(command, rules)).toContain('is not approved');
+  });
+
+  it.each(['api', 'operator', 'web', 'shared'])(
+    'allows the build and the type check of %s',
+    (name) => {
+      expect(refusal(`pnpm --filter @no-lost-topups/${name} run build`, rules)).toBeNull();
+      expect(refusal(`pnpm --filter @no-lost-topups/${name} run typecheck`, rules)).toBeNull();
+    },
+  );
+
   it('allows a command the user approved for the task', () => {
     const approved = { ...rules, allow: [...rules.allow, 'pnpm run db:reset'] };
 

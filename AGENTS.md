@@ -15,7 +15,8 @@ Run each command and read its output, and do not check an item from memory.
 
 ### Session Exit Checklist
 - [ ] Build passes: `pnpm run build`, and `pnpm run typecheck`, `pnpm run lint` and `pnpm run format:check` report no errors and no warnings.
-- [ ] All tests pass: `pnpm test`.
+- [ ] All tests pass: `pnpm test`, and `pnpm run test:e2e`.
+  The end-to-end check needs the stack from `./init.sh`, and the browser described in "Run and verify".
 - [ ] `task-list.json` is updated: every task you touched has its correct `state` and its `evidence`, and no more than one task is `active` or `in_review`.
   `./scripts/check-task-list.sh` passes.
 - [ ] No debug code remains.

@@ -17,11 +17,11 @@ Install, build and check:
 - `pnpm install`, `pnpm install --frozen-lockfile`
 - `pnpm run build`, `pnpm run dev`
 - `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`
-- `pnpm --filter <package> run <script>` for the same scripts
+- `pnpm --filter @no-lost-topups/<api|operator|web|shared> run build` and `run typecheck`, with nothing after them
 - `./scripts/check-task-list.sh`
 
 Test:
-- `pnpm test`, `pnpm run test`, `pnpm --filter <package> test`
+- `pnpm test`, `pnpm run test`
 - `pnpm run test:e2e`, `pnpm exec playwright test`
 - `pnpm exec vitest`, `pnpm exec tsc --noEmit`
 
@@ -53,7 +53,7 @@ It passes `docker compose exec postgres psql -U agent_readonly -c ...`, which is
 Known limits:
 - The hook reads the text of a command before the shell expands it, so brace expansion can hide an argument, such as another user, from it.
 - It misses commands that another program launches, such as `pnpm --filter <package> exec` or `stdbuf`.
-- The `pnpm --filter * run`, `typecheck`, `lint` and `test` allow rules pre-approve such a launch, which can run `psql` as any user.
+- An allow rule with `*` in place of a package name would pre-approve such a launch, so the `pnpm --filter` rules name each package and script in full.
 - It cannot stop a command hidden in variables, encodings, aliases or scripts, or piped into a shell, one that names a container by its id, or one run by another tool than Bash.
 - Code that an agent writes and runs can use the placeholder passwords of `.env.example`, and a script such as `db-query.sh` or `init.sh` can be edited and then run under its allow rule.
 
