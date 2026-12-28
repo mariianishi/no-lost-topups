@@ -19,7 +19,7 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 12:05
+2026-12-28 12:12
 
 ## Done
 
@@ -51,10 +51,7 @@ Left outside the repository by an earlier session, for the user to delete:
 
 The stack of this project was left running.
 
-Left by this session, because deleting them needs the user's yes, so the temporary-files item of the exit checklist is not checked:
-- `handoff/session-handoff.md.new`, an empty untracked file made by mistake
-- `test-results/.last-run.json`, written by `pnpm run test:e2e` and ignored by git
-- `/private/tmp/claude-501/s/600294812883/scratchpad/pr-body.md`, the text of the pull request
+The temporary files of this session are deleted, the last three with the user's approval.
 
 ## Next Steps
 
@@ -175,7 +172,10 @@ To know:
 - The session ran in auto mode.
   The Claude Code docs say an ask rule still prompts there, and none appeared for `git push` or `rm`.
   The cause is not known.
-  Auto mode blocked reading the user-level settings, which could explain it.
+  With the user's approval, the permission, sandbox, hook and auto mode keys of the user-level settings were read: they hold no allow or ask rule, no auto mode setting and only `SessionStart` hooks.
+  There is no `.claude/settings.local.json`.
+  Managed settings and plugin hooks were not checked, and `/permissions` shows which rules are loaded.
+  Until this is known, ask in chat before a command on the ask list, and do not count on a prompt.
 - The T04 evaluator's `./init.sh` with a redirect to a log was refused by its guard.
   It then ran plain `./init.sh`, the step as written.
 - `appendLedgerEntry` needs the caller to roll back on an error, which matters for T09, T10 and T11.
