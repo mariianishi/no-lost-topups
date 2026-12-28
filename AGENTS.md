@@ -82,6 +82,7 @@ The checklist is in [session-exit.md](docs/process/session-exit.md), imported he
 - Do not fix wrong data by editing it.
   Report it, and let a `bug` task fix it with a code change or a migration, through the loop.
 - Tests write only to the one fixed test database, whose name ends with `_test`.
+  The one exception: end-to-end tests drive the running stack, and so write to the demo database, see `docs/decisions/testing-and-delivery.md`.
 - Resetting the demo data uses the documented reset command, and asks first.
 
 ### Git

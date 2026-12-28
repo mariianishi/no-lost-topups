@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API only answers a health check so far, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks, which the API answers with 404 so far.
+The API answers a health check and `POST /topups`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks, which the API answers with 404 so far.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -46,9 +46,14 @@ End-to-end check, in a real browser against the running stack, in this order:
    It is a network call to a host that is not `localhost`, so ask first.
 3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
    It removes the mock operator's payments, resets its scenario, reads `docker compose logs`, and waits for webhook delays and retries, for over a minute.
+   It leaves pending top-ups in the demo database `store`, which `pnpm run db:reset` removes.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
+
+Store API, by hand:
+- `curl -H 'content-type: application/json' -d '{"amount_cents":5000,"idempotency_key":"demo-key-1"}' http://localhost:3000/topups` creates a pending top-up with its operator payment, and writes to `store`.
+  The same command again returns that top-up with status 200.
 
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
@@ -75,6 +80,7 @@ Common failures:
 
 The environment variables are listed in `.env.example`.
 `./init.sh` does not overwrite an existing `.env`, so copy new or changed values yourself.
+`DATABASE_SERVER` stays empty on the host, and Compose sets it for the `api` service.
 A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
 

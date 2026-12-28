@@ -6,6 +6,7 @@ packages:
 catalog:
   '@hono/node-server': ^2.2.0
   '@types/node': ^26.6.12
+  arktype: ^2.2.10
   hono: ^5.0.5
   neverthrow: ^8.2.0
   # typescript-eslint supports TypeScript below 6.1.

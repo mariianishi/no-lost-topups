@@ -67,3 +67,8 @@ The load tool is chosen by the load task.
 
 Why: the task says the load is small at some moments and large at others, so the first scenario is a quiet period followed by a burst.
 The targets are for a demo on one machine, and are not a capacity promise.
+
+## 2026-12-28 End-to-end tests write to the demo database
+Decision: end-to-end tests that call the running stack may write to the demo database `store`, and `pnpm run db:reset` restores it afterwards.
+Why: Playwright runs against the real Compose stack, whose API uses `store`, and `store_app` cannot delete the rows.
+Rejected: a second API instance on `store_test` only for end-to-end tests, leaving the test rows in the demo data.

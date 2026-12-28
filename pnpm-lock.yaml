@@ -12,6 +12,9 @@ catalogs:
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
+    arktype:
+      specifier: ^2.2.10
+      version: 2.2.10
     hono:
       specifier: ^5.0.5
       version: 5.0.5
@@ -71,6 +74,9 @@ importers:
       '@no-lost-topups/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      arktype:
+        specifier: 'catalog:'
+        version: 2.2.10
       hono:
         specifier: 'catalog:'
         version: 5.0.5
@@ -97,7 +103,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       arktype:
-        specifier: ^2.2.10
+        specifier: 'catalog:'
         version: 2.2.10
       hono:
         specifier: 'catalog:'

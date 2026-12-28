@@ -1,7 +1,21 @@
 import { serve } from '@hono/node-server';
 import { logger } from '@no-lost-topups/shared/logger';
-import { app } from './app.js';
+import { createApp } from './app.js';
+import { databaseUrl, operatorUrl } from './config.js';
+import { openDatabase } from './db/connection.js';
 
-serve({ fetch: app.fetch, port: 3000 }, ({ port }) => {
-  logger.info('api listening', { port });
-});
+const database = await databaseUrl(process.env).asyncAndThen(openDatabase);
+
+database.match(
+  (sql) => {
+    const app = createApp({ database: sql, operatorUrl: operatorUrl(process.env) });
+    serve({ fetch: app.fetch, port: 3000 }, ({ port }) => {
+      logger.info('api listening', { port });
+    });
+  },
+  (error) => {
+    logger.error('api not started', { reason: error.message });
+    // The pool of a failed start is closed, so the process ends here.
+    process.exitCode = 1;
+  },
+);

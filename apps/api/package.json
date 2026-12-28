@@ -10,6 +10,7 @@
   "dependencies": {
     "@hono/node-server": "catalog:",
     "@no-lost-topups/shared": "workspace:*",
+    "arktype": "catalog:",
     "hono": "catalog:",
     "neverthrow": "catalog:",
     "postgres": "^4.3.0"

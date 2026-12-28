@@ -22,6 +22,12 @@ services:
       context: .
       target: api
     init: true
+    environment:
+      # The URL that .env holds is for the host. Inside this network the server has another
+      # address, which replaces its host and port, so no password is written here.
+      DATABASE_URL: ${DATABASE_URL:?is not set, see .env.example}
+      DATABASE_SERVER: postgres:5432
+      OPERATOR_URL: http://operator:3001
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

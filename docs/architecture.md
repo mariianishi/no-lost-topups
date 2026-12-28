@@ -8,6 +8,7 @@ Three parts:
 
 Flows:
 1. Top-up: UI sends an idempotency key -> Store API creates a pending top-up -> operator creates a payment, with our top-up ID as the idempotent reference (a retry returns the same payment) -> operator sends the result according to the panel scenario.
+   The requests and answers of `POST /topups` are in [decisions/api.md](decisions/api.md).
 2. Webhook path: operator -> POST /webhooks -> signature and timestamp check -> save the event -> 2xx -> processing step: one transaction (update top-up, credit ledger, mark event processed).
    Processing starts right after the save.
    Unprocessed events are also picked up at startup and by a short sweep, claimed with row locks, independent of the reconciliation switch.
