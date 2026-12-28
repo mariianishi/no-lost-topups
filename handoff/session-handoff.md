@@ -19,7 +19,7 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 12:12
+2026-12-28 12:23
 
 ## Done
 
@@ -35,10 +35,12 @@ The user needs it to say which export file belongs to which agent.
 - The `pnpm --filter` allow rules now name each package and its `build` or `typecheck` script in full, with tests in `check-command.test.mjs`.
   The Session Exit Checklist runs `pnpm run test:e2e`.
   Commit `341e8c8`.
-- All of these are pushed to `origin/feat/foundation`.
-  Pull request 1 into `main` is open: https://github.com/mariianishi/no-lost-topups/pull/1
-  Nothing is merged.
-- On `341e8c8` these passed: build, typecheck, lint, format check, 387 tests, `pnpm run test:e2e`, the task list check, the debug-code grep (also run on `e2e/`), the tracked `.env` check and `./init.sh`.
+- `docs/summaries/foundation.md` sums up the category, and "Category summaries" in `AGENTS.md` asks for one after each category.
+  Commit `c4be312`.
+- Pull request 1 is merged into `main`, by the main chat because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/1
+- `main` is the default branch on GitHub, and `docs/initial-docs`, which held nothing that `main` lacked, is deleted locally and on GitHub.
+- On `c4be312` these passed: build, typecheck, lint, format check, 387 tests, `pnpm run test:e2e`, the task list check, the debug-code grep (also run on `e2e/`) and the tracked `.env` check.
+  `./init.sh` ended with `Ready`.
 - No `bug` task was added in this session.
 
 ## In Progress
@@ -51,14 +53,14 @@ Left outside the repository by an earlier session, for the user to delete:
 
 The stack of this project was left running.
 
-The temporary files of this session are deleted, the last three with the user's approval.
+`test-results/.last-run.json`, written by the last `pnpm run test:e2e` and ignored by git, is still there, because deleting it needs the user's yes.
+The other temporary files of this session are deleted.
 
 ## Next Steps
 
-1. The user merges pull request 1.
-   Until then, a `feat/operator` branch made from `main` has none of the code.
-2. Then run the loop for `operator`: T05, T06 and T07, none of them detailed yet.
-3. Find out why commands on the ask list ran without a prompt, see "Blockers And Decisions".
+1. Run the loop for `operator`: T05, T06 and T07, none of them detailed yet.
+   Create `feat/operator` from `main`.
+2. Find out why commands on the ask list ran without a prompt, see "Blockers And Decisions".
 
 ## Minor Findings
 
@@ -163,7 +165,10 @@ Decided by the user on 2026-12-28, in this session:
 - Adding the dev dependency `@playwright/test` and downloading Chromium were approved.
 - Removing the T03 lines from `evaluator-approved.txt` was approved.
 
-- Narrowing the `pnpm --filter` rules, adding `pnpm run test:e2e` to the exit checklist, and opening the pull request without merging it.
+- Narrowing the `pnpm --filter` rules, adding `pnpm run test:e2e` to the exit checklist, and opening the pull request.
+- Later: push, make `main` the default branch, remove `docs/initial-docs`, and merge `feat/foundation`.
+  The merge was asked for this once, and the rule that the user merges still holds.
+- Each finished category gets a summary under `docs/`.
 
 To know:
 - The main chat ran commands outside the allow list in `permissions.md` without asking.
