@@ -28,7 +28,8 @@ The user needs it to say which export file belongs to which agent.
 - The `api` category is merged into `main` by pull request 3: T08 to T11 are `done`.
   The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/3
   The rule that the user merges still holds.
-- The `reconciliation` category is complete on `feat/reconciliation` and pushed, and not merged: T12 and T13 are `done`.
+- The `reconciliation` category is complete and merged into `main` by pull request 4: T12 and T13 are `done`.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/4
   T12 is the run by request, `7fb2cca`.
   T13 is the periodic job and its switch, `313212e`.
 - The category summary is `docs/summaries/reconciliation.md`, `fb8d5a6`.
@@ -50,11 +51,10 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. The user merges `feat/reconciliation`, or says to.
-2. Run the loop for `web`, T30 then T31, on `feat/web` created from `main` after the merge, when the user asks.
-3. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
+1. Run the loop for `web`, T30 then T31, on `feat/web` created from `main`, when the user asks.
+2. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
    The main chat suggested a small `GET /catalog` in T30.
-4. Read the planner's note below and "From T08" and "From T13" in [minor-findings.md](minor-findings.md) before T30 and T31 are detailed.
+3. Read the planner's note below and "From T08" and "From T13" in [minor-findings.md](minor-findings.md) before T30 and T31 are detailed.
 
 The behaviors of T30 and T31 are short, and `docs/product.md` still requires what they no longer name: the $50 example, "Adding...", one top-up on a double click, the header balance, "Paying..." and newest first.
 The planner judged T30 large for one round.

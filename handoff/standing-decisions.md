@@ -3,7 +3,7 @@
 Part of [session-handoff.md](session-handoff.md).
 
 Still valid from earlier sessions:
-- The user merges. The main chat merged pull requests 1, 2 and 3, each because the user asked for that one.
+- The user merges. The main chat merged pull requests 1 to 4, each because the user asked for that one.
 - Pull request descriptions have no "Generated with Claude Code" line, and commits no agent co-author.
 - Each finished category gets a summary in `docs/summaries/`.
 - A Markdown file has at most 150 lines, checked by `./scripts/check-md-lines.sh`.
