@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API and the operator only answer a health check so far, and the web page is a placeholder.
+The API only answers a health check so far, the web page is a placeholder, and the mock operator creates and lists payments, with no webhooks yet.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -44,13 +44,20 @@ End-to-end check, in a real browser against the running stack, in this order:
    The check starts no server of its own, and fails with `ERR_CONNECTION_REFUSED` when the stack is down.
 2. `pnpm exec playwright install chromium` downloads the browser, once per machine and again after a Playwright version change.
    It is a network call to a host that is not `localhost`, so ask first.
-3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768.
+3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
+   It removes the mock operator's payments.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
 
+Mock operator, by hand:
+- `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
+- `curl "http://localhost:3001/payments?reference=demo-topup-1"` lists it.
+- `curl -X POST http://localhost:3001/reset` removes every payment.
+
 Data and logs:
-- `pnpm run db:reset` restores the seed data of the demo database, so ask first.
+- `pnpm run db:reset` restores the seed data of the demo database and removes the mock operator's payments, so ask first.
+  It needs the stack running: if the operator cannot be reached, it fails after the database was reset.
 - `./scripts/db-query.sh store "select name, price_cents from catalog_item"` queries the database as `agent_readonly`, and `store_test` is the other database.
   Agents query with this script, see "Postgres queries, every agent" in `permissions.md` for what enforces it and what does not.
 - `docker compose ps` shows the state of the services, and `docker compose logs` their logs.
@@ -68,7 +75,6 @@ A `.env` or a database volume from before the `store_app` role does not work: ru
 
 Not available yet, and added by the task that creates it, with commands that were run:
 - driving the UI in a browser by hand
-- resetting the mock operator to a clean state
 
 When the README exists, this section links to it and does not repeat its commands.
 Keep `init.sh` and `.claude/settings.json` in line with what is written here.

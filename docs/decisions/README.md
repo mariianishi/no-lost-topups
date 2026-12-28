@@ -7,8 +7,10 @@ Read the file that matches your task and skip the rest.
 ## Categories
 - [product.md](product.md): who uses the app, the shop, order and top-up statuses.
   Read when working on features or UI behavior.
-- [operator-and-reconciliation.md](operator-and-reconciliation.md): the mock operator, webhook signing, source of truth and when operator data is accepted, reconciliation schedule and marking.
+- [operator-and-reconciliation.md](operator-and-reconciliation.md): why the operator is a mock, webhook signing, source of truth and when operator data is accepted, reconciliation schedule and marking.
   Read when working on operator, webhook, or reconciliation code.
+- [mock-operator.md](mock-operator.md): how the mock operator behaves: payments, webhook retries, scenarios, test-only controls, state.
+  Read when working on the mock operator, or on code that calls it.
 - [data-integrity.md](data-integrity.md): ledger, idempotency, transactions, locking, money format.
   Read when working on anything that changes a balance.
 - [stack-and-tooling.md](stack-and-tooling.md): languages, frameworks, repository layout.

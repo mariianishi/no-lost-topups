@@ -22,6 +22,7 @@ Decision:
   Each runs with its `schema_migrations` record in one transaction, under an advisory lock.
 - `pnpm run db:setup` creates, migrates and seeds, and inserts only missing seed rows.
   `pnpm run db:reset` truncates the data tables and seeds again in one transaction, and keeps `schema_migrations`.
+  It then clears the mock operator's payments, see [mock-operator.md](mock-operator.md).
 - Every connection pool has 10 connections, a lock timeout of 2 s, a statement timeout of 5 s and a connect timeout of 5 s.
 
 Why: one command gives the same stack on every machine, and a migration runner of this size needs no dependency.

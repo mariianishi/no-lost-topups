@@ -1,5 +1,7 @@
 # Payment operator and reconciliation decisions
 
+How the mock operator behaves is in [mock-operator.md](mock-operator.md).
+
 ## 2026-12-23 Mock payment operator
 Decision: build a mock operator that supports both webhooks and a query endpoint.
 Why:
@@ -20,26 +22,6 @@ A rejected webhook gets a 401, is not saved, and is logged with the reason and n
 Why: the store must not trust unauthenticated calls that change balances, and a captured request must not work forever.
 A webhook that is genuinely late is not blocked by this, because reconciliation recovers it from the operator's data.
 Rejected: unsigned webhooks, no time limit (a captured request could be replayed at any time).
-
-## 2026-12-24 Webhook retries by the mock operator
-Decision: if the store does not answer 2xx within 5 seconds, the operator retries up to 3 times, after 2, 10, and 30 seconds, and then gives up.
-All values are configurable.
-Each webhook has an event ID, the same on every retry.
-Why: the store saves the event first and answers fast, so retries are rare.
-Reconciliation is the safety net, and the demo should show it recovering, so retries stay short.
-Notes:
-- The dropped scenario loses all attempts, with no retries.
-- The delayed scenario sends the first attempt after the delay.
-- Retries apply when the store is down or errors.
-
-Rejected: retries over days like real operators (they would hide the need for reconciliation in the demo), no retries (every short outage would need reconciliation).
-
-## 2026-12-24 Create payment is idempotent by our top-up ID
-Decision: the store sends its top-up ID as the idempotency reference when it creates a payment at the operator, and retries on a timeout.
-The operator returns the same payment for the same reference.
-Why: after a timeout we do not know if the payment was created, and a retry must not create a second one.
-If the operator never received the request, reconciliation later marks the top-up pending with not_found.
-Rejected: no retry (a timeout would lose the top-up), retry without a reference (duplicate payments).
 
 ## Updated 2026-12-26: Source of truth and when operator data is accepted
 Decision: the operator is the source of truth for payment facts: whether a payment exists, its status, and the amount charged.
@@ -119,22 +101,3 @@ The reconciliation section lists what each run recovered.
 Why: the task requires showing which operations were restored.
 The top-up status stays the outcome, and the source says how we learned it.
 Rejected: a reconciled status (mixes outcome with how we learned it, and breaks for a reconciled failure), a log of every webhook with its outcome (more than the task needs).
-
-## 2026-12-26 Panel scenario applies to new top-ups until changed
-Decision: the scenario chosen in the Mock operator panel applies to every new top-up until it is changed, and the panel label reads "What happens to new top-ups?".
-The scenario is read when the operator creates the payment, so a repeated create with the same reference does not apply it again.
-Why: a test or a demo can set it once and run several top-ups, and the label says what it does.
-Rejected: a scenario that applies to the next top-up only (each top-up would need the panel again).
-
-## 2026-12-26 Test-only operator controls
-Decision: the operator has test-only controls that make a payment still processing, change its amount or currency, and resend its webhook.
-They are on only in dev and test, and switched off by configuration everywhere else.
-The panel does not show them.
-Why: the reconciliation cases for still processing, amount_mismatch, currency_mismatch and data that later matches cannot be produced by the four panel scenarios, and must be tested.
-Rejected: always-on controls (a mock that might be deployed should not let anyone rewrite payments), no controls (those cases would go untested).
-
-## 2026-12-26 Operator state in memory
-Decision: the mock operator keeps its payments and its scenario in memory.
-Known limitation: a restart of the operator loses its payments, so a top-up still pending in the store then ends up pending with not_found after the next reconciliation.
-Why: the operator is a mock, and its own durability is not what the project demonstrates.
-Rejected: a database for the operator (more code and a schema for a mock).

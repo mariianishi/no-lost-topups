@@ -90,8 +90,11 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - A repeated idempotency key returns the existing order or top-up, and a key reused with a different item or amount is rejected.
 
 ## Mock operator interface
-- Create payment (amount in USD, idempotent by our top-up ID as the reference)
-- Get or list payments (used by reconciliation)
+- Create payment, idempotent by our top-up ID as the reference: `POST /payments` `{reference, amount_cents}` returns 201, 200 on a repeat, 409 `reference_conflict` for another amount, and 400 `invalid_request`.
+- Get or list payments (used by reconciliation): `GET /payments/{id}` returns one or 404 `not_found`, and `GET /payments` returns `{payments, next_cursor}`, oldest first.
+  It takes `reference`, `since` (inclusive, a time with its zone), `limit` (1 to 100, default 50) and `cursor`.
+- A payment is `{id, reference, amount_cents, currency, status, created_at}`, and the operator keeps it in memory.
+- Reset: `POST /reset` removes every payment, and `pnpm run db:reset` calls it.
 - Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
 - Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
 - Panel controls: scenario for new top-ups (deliver, delay, drop, fail), which stays until it is changed, and delay length
