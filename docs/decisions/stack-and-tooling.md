@@ -102,3 +102,23 @@ The tests of the hooks are in `.claude/hooks/__tests__/`, and the end-to-end tes
 A test helper that is not a test file stays where it is, such as `apps/api/src/db/test-support/`.
 Why: the source folders list only the code, and a test is still one step from what it tests.
 Rejected: test files beside the source files, one test folder for the whole repository.
+
+## 2026-12-28 One config object per app
+Decision: the settings that are fixed in code, URLs and paths included, are in the `config` object that the app's `src/config.ts` exports by default.
+The functions that read the environment are named exports of the same file.
+Why: one place to find and change a setting.
+Rejected: constants spread over the modules that use them.
+
+## 2026-12-28 Types at the bottom of a file
+Decision: the top-level types and interfaces of a file are at its end, under a banner comment that says `Types`.
+Why: the code of a file is read first.
+
+## 2026-12-28 SQL queries are marked
+Decision: every SQL template has a `/* sql */` comment before it, as in `` sql /* sql */ `select 1` ``.
+Why: a query is easy to see and to search for, and editors can highlight it.
+
+## 2026-12-28 One folder per topic for endpoints
+Decision: in the API and the mock operator, related endpoints are in one folder per topic, such as `payments/` or `topups/`.
+Each endpoint has its own file, the folder's `index.ts` collects them, and `app.ts` registers only those index files.
+Why: an endpoint is found by its name, and `app.ts` shows what the app serves.
+Rejected: all routes in `app.ts`.
