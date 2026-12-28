@@ -103,3 +103,19 @@ Decision: `POST /orders` takes `{catalog_item_id, idempotency_key}`, and no othe
 
 Why: the history serves the balance, and the answers follow those of `POST /topups`.
 Rejected: a separate `unknown_item` error, which the one-page shop cannot cause.
+
+## 2026-12-28 The operation history
+Decision: `GET /history` answers `{balance_cents, operations, next_cursor}`.
+- Each operation is `{id, type, item_name, amount_cents, status, reason, balance_effect_cents, recovered, created_at}`.
+- `type` is `topup` or `order`, and `item_name` is the name of the ordered item, or null for a top-up.
+- `reason` is the `status_reason` of a top-up, and null for every order, so the page words "insufficient funds" itself.
+- `balance_effect_cents` is the signed amount of the ledger entry of the operation, or 0 without one.
+- `recovered` is true when that entry has the source `reconciliation`.
+- A page holds 20 operations, there is no `limit` parameter, and unknown query parameters are ignored.
+- The cursor is an opaque string in `?cursor=`, and `next_cursor` is null on the last page.
+- A bad or empty cursor gets 400 `{"error":"invalid_request"}`, and a database failure gets 500 `{"error":"internal_error"}`.
+- Newest first means by the time the operation was created, and equal times are ordered by id, descending.
+- Every page carries the balance, read in the same snapshot as its operations.
+
+Why: one answer gives the page all it shows, and a cursor on the creation time stays right while operations are added.
+Known limitation: a top-up recovered later keeps its place in the list, so it can be beyond the first page.

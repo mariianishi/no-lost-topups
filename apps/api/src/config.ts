@@ -8,6 +8,10 @@ const config = {
     port: 3000,
     /** The one currency of the store. */
     currency: "USD",
+    history: {
+        /** How many operations one page of the history holds. */
+        pageSize: 20,
+    },
     webhook: {
         path: "/webhooks",
         signatureHeader: "operator-signature",

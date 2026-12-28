@@ -1,13 +1,14 @@
 // What the end-to-end tests share: the addresses of the Compose stack, and calls that more than one
 // of them makes.
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { expect, type APIRequestContext } from "@playwright/test";
 
 export const API = "http://127.0.0.1:3000";
 export const OPERATOR = "http://127.0.0.1:3001";
 
-export async function setScenario(request: APIRequestContext, scenario: "deliver" | "drop"): Promise<void> {
+export async function setScenario(request: APIRequestContext, scenario: "deliver" | "drop" | "fail"): Promise<void> {
     expect((await request.put(`${OPERATOR}/scenario`, { data: { scenario } })).status()).toBe(200);
 }
 
@@ -22,6 +23,22 @@ export async function paymentsOf(request: APIRequestContext, reference: string):
     return ((await response.json()) as { payments: Payment[] }).payments;
 }
 
+/** The balance of the demo buyer, as their ledger entries sum up in the demo database. */
+export async function balance(): Promise<number> {
+    const [row] = await storeRows(/* sql */ `
+        select coalesce(sum(amount_cents), 0) as balance from ledger_entry where buyer_id = 1
+    `);
+    return (row as { balance: number }).balance;
+}
+
+/** Orders the item with a new key, on a request whose base URL is the store API. */
+export async function order(request: APIRequestContext, catalogItemId: string): Promise<Order> {
+    const data = { catalog_item_id: catalogItemId, idempotency_key: randomUUID() };
+    const response = await request.post("/orders", { data });
+    expect(response.status()).toBe(201);
+    return (await response.json()) as Order;
+}
+
 /** The rows of a query on the demo database, read as agent_readonly. */
 export async function storeRows(select: string): Promise<unknown[]> {
     const query = /* sql */ `select coalesce(jsonb_agg(found), '[]') from (${select}) as found`;
@@ -33,6 +50,12 @@ export async function storeRows(select: string): Promise<unknown[]> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Types
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface Order {
+    id: string;
+    status: string;
+    created_at: string;
+}
 
 export interface Payment {
     id: string;

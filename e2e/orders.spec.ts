@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, resetOperator, setScenario, storeRows } from "./support.js";
+import { API, balance, order, resetOperator, setScenario, storeRows } from "./support.js";
 
 // The store API, the operator and the database of the Compose stack. The orders, top-ups and ledger
 // entries stay in the demo database.
@@ -14,21 +14,6 @@ test.beforeEach(async ({ request }) => {
 test.afterEach(async ({ request }) => {
     await resetOperator(request);
 });
-
-/** The balance of the demo buyer, which no endpoint returns. */
-async function balance(): Promise<number> {
-    const [row] = await storeRows(/* sql */ `
-        select coalesce(sum(amount_cents), 0) as balance from ledger_entry where buyer_id = 1
-    `);
-    return (row as { balance: number }).balance;
-}
-
-async function order(request: APIRequestContext, catalogItemId: string): Promise<Order> {
-    const data = { catalog_item_id: catalogItemId, idempotency_key: randomUUID() };
-    const response = await request.post("/orders", { data });
-    expect(response.status()).toBe(201);
-    return (await response.json()) as Order;
-}
 
 /** Buys while the balance covers headphones, and then tops up what is missing to the amount. */
 async function makeBalance(request: APIRequestContext, amountCents: number): Promise<void> {
@@ -65,12 +50,3 @@ test("of two $80 orders at once on a $100 balance one is paid and one rejected",
     expect(entries).toEqual([{ order_id: paid.id, amount_cents: -8000 }]);
     expect(await balance()).toBe(2000);
 });
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Types
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-interface Order {
-    id: string;
-    status: string;
-}

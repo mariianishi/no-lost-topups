@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API answers a health check, `POST /topups`, `POST /webhooks` and `POST /orders`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
+The API answers a health check, `POST /topups`, `POST /webhooks`, `POST /orders` and `GET /history`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -62,6 +62,8 @@ Store API, by hand:
 - `curl -H 'content-type: application/json' -d '{"catalog_item_id":"phone-case","idempotency_key":"demo-order-1"}' http://localhost:3000/orders` pays $30 from the balance, or saves a `rejected` order when the balance is lower, and writes to `store`.
   It answers 201, and the same command again returns that order with status 200.
   The other items are `headphones` and `keyboard`.
+- `curl -i http://localhost:3000/history` answers the balance and the 20 newest top-ups and orders.
+  `curl "http://localhost:3000/history?cursor=<next_cursor>"` answers the next page.
 
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
