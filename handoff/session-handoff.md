@@ -19,9 +19,15 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-26 19:55
+2026-12-28 11:17
 
 ## Done
+
+- T27 (`bug`) stays `failed`, and T28, its fix, is `done`, so T27 counts as done.
+  Both are committed as `fix: T27 and T28 refuse redirecting database URLs and query Postgres through a script`.
+- Database URLs with parameters are refused, and `db:setup` and `db:reset` check the connected database.
+- Agents query with `./scripts/db-query.sh`, the only allow rule for a query, and a hook refuses the direct `psql` commands it can read.
+- Before that commit these passed: build, typecheck, lint, format check, 347 tests, the task list check, the debug-code grep and `./init.sh`.
 
 - T22 (`bug`) stays `failed`, and T24, its fix, is `done`.
 - T02 is `done`: the Compose stack, the schema and seed, the test database guard, `db:setup` and `db:reset`.
@@ -47,19 +53,26 @@ The stack of this project was left running.
 
 ## Next Steps
 
-1. Ask the user about the two findings from T26 that the main chat recommends fixing, the first two under "Minor Findings".
+1. Ask the user whether to narrow the `pnpm --filter *` allow rules, the first item under "Minor Findings".
 2. Run T03, the ledger module.
    It is detailed, and its data model and schema decision go into `docs/architecture.md` and `docs/decisions/`.
    `store_app` cannot use `FOR UPDATE` or `FOR SHARE` on `ledger_entry`, because it has no UPDATE there.
+   Its `verification` queries with direct `psql`, which is no longer pre-approved: the generator and the main chat use `./scripts/db-query.sh`, and the evaluator has the exact commands in `evaluator-approved.txt`.
+   Empty that file back to its header when T03 is done.
 
 ## Minor Findings
 
-From T26's evaluation, recommended to fix:
-- `db:reset` and `db:setup` compare only the database name in the URL path, so an owner URL with `?dbname=store` would reset `store` while naming another database.
-  The host and port are not compared either.
-- The allow rule `docker compose exec postgres psql -U agent_readonly *` in `.claude/settings.json` also matches a later `-U postgres`.
-  This is likely a way to the superuser for the main chat and the generator, inferred and not run.
-  The evaluator's guard blocks it.
+From T27 and T28:
+- The `pnpm --filter * run`, `typecheck`, `lint` and `test` allow rules also match `pnpm --filter <package> exec ...`, which can run `psql` as any user.
+  Inferred from the rules, not run.
+- Both command guards read a command before the shell expands braces.
+  In the evaluator's guard this also lets `find . {-delete,}` through, by reading.
+- The project guard misses launchers it does not list, such as `stdbuf`, and refuses some reading commands, such as a search for escaped backticks with `psql`.
+- The `select count(*)` line in `evaluator-approved.txt` acts as a wildcard.
+- No test fails if `openTestDatabase` stops checking the connected database name.
+- A comment in `.claude/hooks/check-command.mjs` still says the allow rule fixes `-U agent_readonly`.
+- ESLint ignores `.claude/hooks/`.
+- `scripts/db-query.sh` has no `Edit` or `Write` ask rule, unlike `check-task-list.sh`.
 
 Other findings from T26's evaluation:
 - `agent_readonly` and `store_app` may call `lo_create` and the other large object functions.
@@ -105,6 +118,11 @@ From earlier tasks:
 - T26, generator: `a12d35f8938f3b9cc`
 - T26, evaluator: `a8b1d5a1b831c03d7`
 - T03, planner (detail mode): `a45568a346726b7cf`
+- T27, planner (detail mode): `a93ebe3092e253e3e`
+- T27, generator: `a846333ace86ea868`
+- T27, evaluator: `a2766d8e2180e1036`
+- T28, planner (detail mode): `a6c0af062aed678b0`
+- T28, evaluator: `a2c19dc8a3d1085de`
 
 From earlier sessions:
 
@@ -137,8 +155,16 @@ Decided by the user on 2026-12-26, in this session:
   Only the user copies it.
 - The task summary rule, and commit and push after a passed feature and its fixes.
 
+Decided by the user later in the same session:
+- A third bug task, T27, for the two T26 findings, with the change to the permission setup.
+- A fourth, T28, after T27 failed, kept minimal: the script and the allow rule.
+  The guards' parsing is not patched further.
+
 To know:
-- Two `bug` tasks were added in this run (T24, T25), so ask before adding another.
+- Four `bug` tasks were added in this run (T24, T25, T27, T28), so ask before adding another.
+- The T27 generator used `python3` and `sed` although told to use only allowed commands.
+- The main chat ran `chmod +x` on the new script, which is not on the allow list.
+- The main chat implemented T28 itself, because it is all harness files.
 - The T02 generator's first test and database commands tried to log in to another project's Postgres on 5432 with the placeholder password.
   The logins failed, so nothing was written.
 - The T02 evaluator went beyond the approved list, which led to the guard.
