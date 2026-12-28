@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { logger } from "@no-lost-topups/shared/logger";
 import { ResultAsync } from "neverthrow";
 import type { WebhookSettings } from "./config.js";
-import type { Payment } from "./payments.js";
+import type { Payment } from "./payments/store.js";
 
 /** For an app without webhook settings, which has nowhere to send its events. */
 export const noWebhooks: Webhooks = {

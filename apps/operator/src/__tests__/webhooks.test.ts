@@ -7,7 +7,7 @@ import { logger } from "@no-lost-topups/shared/logger";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { createApp, createOperator, type AppOptions } from "../app.js";
-import type { Payment } from "../payments.js";
+import type { Payment } from "../payments/store.js";
 
 const SECRET = "test-only-webhook-secret";
 /** Short timeout and delays, so that a test sees every attempt of a webhook. */

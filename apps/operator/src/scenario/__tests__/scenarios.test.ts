@@ -7,8 +7,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { logger } from "@no-lost-topups/shared/logger";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { createApp, createOperator, type AppOptions } from "../app.js";
-import type { Payment, PaymentPage } from "../payments.js";
+import { createApp, createOperator, type AppOptions } from "../../app.js";
+import type { Payment, PaymentPage } from "../../payments/store.js";
 
 const SECRET = "test-only-webhook-secret";
 const PATIENCE = { timeout: 5_000, interval: 5 };

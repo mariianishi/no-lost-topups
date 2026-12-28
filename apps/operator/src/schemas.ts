@@ -1,7 +1,7 @@
 // What the mock operator accepts: one schema for each request body and query string.
 import { type } from "arktype";
 import { err, ok, ResultAsync, type Result } from "neverthrow";
-import { decodeCursor } from "./payments.js";
+import { decodeCursor } from "./payments/store.js";
 
 // The store keeps an amount as a Postgres integer, so no larger one can be a top-up.
 const amountCents = type("1 <= number.integer <= 2147483647");
