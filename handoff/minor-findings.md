@@ -58,11 +58,6 @@ From T05 and T29:
 - The evaluator's guard refuses `curl -X`, so it cannot run the hand commands for the operator in "Run and verify".
 - The log message of a failed reset joins two texts with no separator, "reset failed The database was reset, ...".
 
-From T06, for the planner when it details T09:
-- `e2e/operator-webhooks.spec.ts` relies on the API answering 404 to `POST /webhooks`, so T09 must change that test.
-  Check `e2e/operator-scenarios.spec.ts` too, which reads the attempts from the operator's log.
-- The `api` service in `docker-compose.yml` needs the same `WEBHOOK_SECRET` fallback as `operator`.
-
 From T06's evaluation:
 - The reset test in `e2e/operator-webhooks.spec.ts` waits 5 s, which equals the default webhook timeout.
 
@@ -70,5 +65,33 @@ From T07:
 - For T08: under the `fail` scenario, creating a payment returns a `failed` payment.
 - For T09 and T12: a resent webhook does not cancel an earlier one that is still retrying, so an older version of a payment can arrive after a newer one.
 - A test in `e2e/operator-payments.spec.ts` resets only at the end of its body, so a failure midway leaves its payment in the operator.
-- For T16: the browser needs a way to reach the operator.
+- For T31, which replaced T16: the browser needs a way to reach the operator.
 - The test webhook receiver is partly duplicated between `webhooks.test.ts` and `scenarios.test.ts`, and the log reader between two e2e specs.
+
+From T08:
+- For T12: add a test that a top-up left `pending` by a 503, with no operator id, is completed by reconciliation, see `docs/decisions/api.md`.
+  T09 added the webhook test.
+- `POST /topups` accepts any `Content-Type` and needs no authentication, so a web page open on this machine could send it.
+  Read in the code, not tried.
+- A `DATABASE_URL` exported in the user's shell overrides `.env` for the `api` container.
+  From Compose's precedence rules, not run.
+- For the web tasks: after a 503 the page has to keep the idempotency key and repeat with it, or a payment the operator never received is not created.
+
+From T09:
+- The log line `webhook not credited` with `no_topup` names neither the payment id nor the reference, which makes a manual review harder.
+- The filter `topups` in step b of the T09 verification also matches the folder name `no-lost-topups`, so every end-to-end spec ran three times.
+- `docs/summaries/operator.md` still says that every webhook attempt ends with 404 until T09.
+- `POST /webhooks` does not limit the size of the body.
+  Read in the code, not tried.
+- `webhook processing failed` is logged as `error` when the second transaction finds nothing to count, even when another processor already handled the event.
+- When claiming the event for the second transaction fails, `webhook attempt not recorded` names no event.
+- No test covers another processor handling or rescheduling an event between the two transactions.
+
+From T10:
+- `POST /orders` accepts any `Content-Type` and needs no authentication, so a web page open on this machine could spend the demo balance.
+  Read in the code, not tried.
+
+From T11:
+- `GET /history` accepts a valid cursor with characters such as `!!!!` appended, because the base64url decoder skips them, although a bad cursor should get 400.
+  Tried with `curl`: 200.
+  The fix is in `readCursor` of `apps/api/src/history/cursor.ts`.

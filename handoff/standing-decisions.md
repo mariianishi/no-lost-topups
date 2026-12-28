@@ -31,7 +31,7 @@ Still valid from earlier sessions:
 - Commands that agents may run are listed in `permissions.md`, and anything else needs asking.
   `.claude/settings.json` applies the same lists, so keep them in sync.
 - Every task has a `category`: foundation, operator, api, reconciliation, web, integration, load, delivery, in that order.
-  A planned `bug` task runs before other planned tasks.
+  A planned `bug` task runs before other planned tasks, and the required tasks follow "Deadline order" in `docs/process/task-list.md`.
 - A session can finish only when the Session Exit Checklist in `docs/process/session-exit.md` is fully checked.
 - The handoff lives in `handoff/`.
   Only the main chat writes it, and the other agents read it for context.
@@ -43,7 +43,7 @@ Still valid from earlier sessions:
   See `docs/decisions/testing-and-delivery.md`.
 - The requirements table must have a task id in every row, except a requirement marked `by user`.
 - The load targets are accepted, with a webhook burst of 200 per second.
-  High load work starts only when all categories before `load` are done.
+  High load work starts only when the required tasks before it in "Deadline order" are done.
 - Security: the real env file is never committed, and only `.env.example` with placeholders is committed.
   The rules are in `AGENTS.md` "Security".
 - Logging uses winston as JSON lines.

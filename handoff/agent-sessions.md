@@ -16,6 +16,23 @@ Part of [session-handoff.md](session-handoff.md).
 - T07, generator: `abd74417ea86ba13a`
 - T07, evaluator: `a686236e643822a89`
 
+The `api` session:
+
+- Main chat: `4c81df90-d9a6-4bf6-9ecf-f16db82fa906`, with session files also under `90e44055-39a6-4fe5-b1a4-88a994ee1aa3`
+- T08, planner (detail mode): `a81757410b61cb06b`
+- T08, generator: `a28fb9949564f7607`
+- T08, evaluator: `a231e857e7295091b`
+- T09, planner (detail mode): `a4144b36b97bb70e6`
+- T09, generator: `abe9cc528af96d718`
+- T09, evaluator: `a85fdc92733b4a057`
+- T30 and T31 (backlog mode), T10 and T11 (detail mode), one planner: `abd653eac8d364884`
+- T10, generator: `afbd2449edb0b1f6d`
+- T10, evaluator: `ab55eaf2753924726`
+- T11, generator: `a24e28c1eefda2d90`
+- T11, evaluator: `a906d6c72640c86d2`
+
+Any agent runs for the chores of that session are not recorded here.
+
 From earlier sessions:
 
 - Main chat: `bb649e68-db1f-4b7a-9b26-9274cdfcc14c`
