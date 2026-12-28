@@ -2,10 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { projectRefusal, refusal } from './check-command.mjs';
+import { projectRefusal, refusal } from '../check-command.mjs';
 
 const { permissions } = JSON.parse(
-  readFileSync(new URL('../settings.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../settings.json', import.meta.url), 'utf8'),
 );
 const rules = { allow: permissions.allow, deny: permissions.deny, projectDir: '/repo' };
 
@@ -119,7 +119,7 @@ describe('refusal', () => {
 });
 
 describe('the hook', () => {
-  const hook = fileURLToPath(new URL('./evaluator-bash-guard.mjs', import.meta.url));
+  const hook = fileURLToPath(new URL('../evaluator-bash-guard.mjs', import.meta.url));
   const run = (input) => spawnSync(process.execPath, [hook], { input, encoding: 'utf8' });
 
   it('stays silent for an approved command', () => {
@@ -195,9 +195,9 @@ describe('projectRefusal', () => {
 });
 
 describe('the project hook', () => {
-  const settings = JSON.parse(readFileSync(new URL('../settings.json', import.meta.url), 'utf8'));
+  const settings = JSON.parse(readFileSync(new URL('../../settings.json', import.meta.url), 'utf8'));
   const [group] = settings.hooks.PreToolUse;
-  const projectDir = fileURLToPath(new URL('../..', import.meta.url));
+  const projectDir = fileURLToPath(new URL('../../..', import.meta.url));
   const run = (command, directory = projectDir) =>
     spawnSync('sh', ['-c', group.hooks[0].command], {
       input: JSON.stringify({ tool_input: { command } }),

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { testControlsSetting, webhookSettings } from './config.js';
+import { testControlsSetting, webhookSettings } from '../config.js';
 
 const REQUIRED = {
   WEBHOOK_URL: 'http://api:3000/webhooks',

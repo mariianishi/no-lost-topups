@@ -17,7 +17,7 @@ async function start(env: Record<string, string>) {
   const { logger } = await import('@no-lost-topups/shared/logger');
   const error = vi.spyOn(logger, 'error').mockImplementation(() => logger);
   vi.mocked(serve).mockClear();
-  await import('./index.js');
+  await import('../index.js');
   return { serve: vi.mocked(serve), error };
 }
 

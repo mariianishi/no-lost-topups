@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 import { afterEach, expect, test, vi } from 'vitest';
-import { openDatabase } from './connection.js';
+import { openDatabase } from '../connection.js';
 
 // A fake driver: nothing here connects anywhere.
 vi.mock('postgres', () => ({

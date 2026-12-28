@@ -1,7 +1,7 @@
 import { inspect } from 'node:util';
 import { expect, test } from 'vitest';
-import type { Transaction } from './connection.js';
-import { createRole } from './roles.js';
+import type { Transaction } from '../connection.js';
+import { createRole } from '../roles.js';
 
 const PASSWORD = 'test-only-role-password';
 

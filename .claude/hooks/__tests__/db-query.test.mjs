@@ -5,7 +5,7 @@ import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const script = fileURLToPath(new URL('../../scripts/db-query.sh', import.meta.url));
+const script = fileURLToPath(new URL('../../../scripts/db-query.sh', import.meta.url));
 
 describe('scripts/db-query.sh', () => {
   let bin;

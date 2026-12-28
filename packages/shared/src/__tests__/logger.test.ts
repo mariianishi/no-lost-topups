@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { Writable } from 'node:stream';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { transports } from 'winston';
-import { logger } from './logger.js';
+import { logger } from '../logger.js';
 
 // A second transport on the real logger, so the tests read the lines it really writes.
 let output = '';

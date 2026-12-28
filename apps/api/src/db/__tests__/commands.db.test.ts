@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { ResultAsync } from 'neverthrow';
 import { afterAll, beforeAll, describe, expect, inject, onTestFinished, test } from 'vitest';
-import { withNamedDatabase, type Database } from './connection.js';
-import { resetDatabase } from './reset.js';
-import { CATALOG, DEMO_BUYER_ID } from './seed.js';
-import { prepareDatabase } from './setup.js';
-import { connectAsOwner } from './testing/test-database.js';
+import { withNamedDatabase, type Database } from '../connection.js';
+import { resetDatabase } from '../reset.js';
+import { CATALOG, DEMO_BUYER_ID } from '../seed.js';
+import { prepareDatabase } from '../setup.js';
+import { connectAsOwner } from '../testing/test-database.js';
 
-const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 // fetch refuses port 1 before it opens a connection, so no operator can be reached there. A test
 // that is about the operator starts a fake one, or takes a port that is closed.
 const NO_OPERATOR = 'http://127.0.0.1:1';

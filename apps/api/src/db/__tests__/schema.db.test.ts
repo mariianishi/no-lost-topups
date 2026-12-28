@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test } from 'vitest';
-import { openDatabase, type Database } from './connection.js';
-import { maintenanceUrl } from './database-url.js';
-import { resetDatabase } from './reset.js';
-import { CATALOG, DEMO_BUYER_ID } from './seed.js';
-import { checkConnectedDatabase, connectAsApp, connectAsOwner } from './testing/test-database.js';
+import { openDatabase, type Database } from '../connection.js';
+import { maintenanceUrl } from '../database-url.js';
+import { resetDatabase } from '../reset.js';
+import { CATALOG, DEMO_BUYER_ID } from '../seed.js';
+import { checkConnectedDatabase, connectAsApp, connectAsOwner } from '../testing/test-database.js';
 
 const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';

@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 import { expect, test } from 'vitest';
-import { createApp } from './app.js';
+import { createApp } from '../app.js';
 
 test('GET /health answers 200', async () => {
   // A pool connects with its first query, and the health check makes none.

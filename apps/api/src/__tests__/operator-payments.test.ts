@@ -1,6 +1,6 @@
 import { logger } from '@no-lost-topups/shared/logger';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createOperatorPayment } from './operator-payments.js';
+import { createOperatorPayment } from '../operator-payments.js';
 
 afterEach(() => {
   vi.restoreAllMocks();

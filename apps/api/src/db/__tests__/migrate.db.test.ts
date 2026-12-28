@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import type { Database } from './connection.js';
-import { migrate } from './migrate.js';
-import { connectAsOwner } from './testing/test-database.js';
+import type { Database } from '../connection.js';
+import { migrate } from '../migrate.js';
+import { connectAsOwner } from '../testing/test-database.js';
 
 const BROKEN = '9999_broken.sql';
 

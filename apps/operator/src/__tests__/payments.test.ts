@@ -1,8 +1,8 @@
 import { logger } from '@no-lost-topups/shared/logger';
 import type { Hono } from 'hono';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createApp } from './app.js';
-import type { Payment, PaymentPage } from './payments.js';
+import { createApp } from '../app.js';
+import type { Payment, PaymentPage } from '../payments.js';
 
 const START = '2026-12-28T10:00:00.000Z';
 const LATER = '2026-12-28T10:00:00.001Z';

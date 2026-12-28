@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { databaseUrl, operatorUrl } from './config.js';
+import { databaseUrl, operatorUrl } from '../config.js';
 
 const URL_ON_THE_HOST = 'postgres://store_app:test-only%40pass@127.0.0.1:5434/store';
 

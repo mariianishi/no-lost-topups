@@ -26,15 +26,15 @@ If your `.env` is older than T26, first run `cp .env.example .env` and `docker c
 3. Open `http://localhost:5173/`.
    It shows the heading `No Lost Top-ups`.
 4. `./scripts/db-query.sh store "select name, price_cents from catalog_item"` lists Headphones 8000, Keyboard 8000 and Phone case 3000.
-5. `pnpm exec vitest run --project database apps/api/src/db/ledger.db.test.ts` reports 32 passed.
+5. `pnpm exec vitest run --project database apps/api/src/db/__tests__/ledger.db.test.ts` reports 32 passed.
 6. `pnpm test` reports 387 passed.
 7. `pnpm run test:e2e` reports 1 passed.
    It needs `pnpm exec playwright install chromium` once on each machine.
 
 ## Bugs found
 - The type check skipped the app tests, and a logged Error lost its message (T22).
-- Some Errors could still write a secret to the log (T24, covered by `packages/shared/src/logger.test.ts`).
-- A malformed database URL could print its password (T25, covered by `apps/api/src/db/database-url.test.ts`).
+- Some Errors could still write a secret to the log (T24, covered by `packages/shared/src/__tests__/logger.test.ts`).
+- A malformed database URL could print its password (T25, covered by `apps/api/src/db/__tests__/database-url.test.ts`).
 - `db:reset` could empty another database than the one it named, and an allow rule let `psql` run as any user (T27, fixed by T28, covered by `commands.db.test.ts` and `check-command.test.mjs`).
 - The `pnpm --filter` allow rules also approved `pnpm --filter <package> exec` (fixed after T04, covered by `check-command.test.mjs`).
 

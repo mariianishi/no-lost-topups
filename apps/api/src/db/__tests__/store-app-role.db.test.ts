@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { Database } from './connection.js';
-import { resetDatabase } from './reset.js';
-import { DEMO_BUYER_ID } from './seed.js';
-import { connectAsApp, connectAsOwner } from './testing/test-database.js';
+import type { Database } from '../connection.js';
+import { resetDatabase } from '../reset.js';
+import { DEMO_BUYER_ID } from '../seed.js';
+import { connectAsApp, connectAsOwner } from '../testing/test-database.js';
 
 const INSUFFICIENT_PRIVILEGE = { code: '42501' };
 // A table of the owner, so a statement that wrongly succeeds changes no real table.

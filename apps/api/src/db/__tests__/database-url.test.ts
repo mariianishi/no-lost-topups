@@ -2,10 +2,10 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { inspect } from 'node:util';
 import { describe, expect, test } from 'vitest';
-import { parseDatabaseUrl } from './database-url.js';
-import { checkTestDatabaseUrl } from './test-database-guard.js';
+import { parseDatabaseUrl } from '../database-url.js';
+import { checkTestDatabaseUrl } from '../test-database-guard.js';
 
-const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 
 const TEST_VARIABLES = ['TEST_DATABASE_URL', 'TEST_DATABASE_OWNER_URL'];
 

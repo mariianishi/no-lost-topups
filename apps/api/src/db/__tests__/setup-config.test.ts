@@ -1,6 +1,6 @@
 import { inspect } from 'node:util';
 import { describe, expect, test } from 'vitest';
-import { readDatabaseSettings, readSetupConfig } from './setup-config.js';
+import { readDatabaseSettings, readSetupConfig } from '../setup-config.js';
 
 const SERVER = '127.0.0.1:5434';
 

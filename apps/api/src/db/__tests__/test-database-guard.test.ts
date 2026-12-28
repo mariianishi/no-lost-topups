@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { checkTestDatabaseUrl } from './test-database-guard.js';
-import { openTestDatabase } from './testing/test-database.js';
+import { checkTestDatabaseUrl } from '../test-database-guard.js';
+import { openTestDatabase } from '../testing/test-database.js';
 
 const server = 'postgres://app:test-only-password@127.0.0.1:5434';
 

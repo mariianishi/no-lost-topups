@@ -37,7 +37,7 @@ Static checks:
 Tests:
 - `pnpm test` runs the whole suite, unit and database tests, and needs Postgres from the stack.
 - `pnpm exec vitest run --project unit` runs the unit tests without Postgres.
-- `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
+- `pnpm exec vitest run packages/shared/src/__tests__/logger.test.ts` runs a single test file.
 
 End-to-end check, in a real browser against the running stack, in this order:
 1. `./init.sh` starts the stack.
