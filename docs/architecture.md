@@ -113,7 +113,7 @@ The guardrails below are cheap habits for the first version, so that phase does 
 ## Design guardrails for load
 1. Short transactions
    - A transaction contains only database statements.
-   - No call to the operator or any other service while a lock is held.
+   - No call to the operator or any other service while a row or transaction lock is held.
    - Payments lock the buyer row, so they run one after another per buyer, and each must finish in milliseconds.
 2. Balance behind two functions
    - Every balance read goes through getBalance(sql, buyer), where sql is the pool or the caller's transaction, so the payment check reads the balance inside the lock.

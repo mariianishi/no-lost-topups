@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { healthRoutes } from "./health/index.js";
 import { historyRoutes, type HistoryOptions } from "./history/index.js";
 import { orderRoutes, type OrderOptions } from "./orders/index.js";
+import { reconciliationRoutes, type ReconciliationOptions } from "./reconciliation/index.js";
 import { topupRoutes, type TopupOptions } from "./topups/index.js";
 import { webhookRoutes, type WebhookOptions } from "./webhooks/index.js";
 
@@ -13,6 +14,7 @@ export function createApp(options: AppOptions): Hono {
     app.route("/", webhookRoutes(options));
     app.route("/", orderRoutes(options));
     app.route("/", historyRoutes(options));
+    app.route("/", reconciliationRoutes(options));
 
     return app;
 }
@@ -21,4 +23,4 @@ export function createApp(options: AppOptions): Hono {
 // Types
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-export type AppOptions = HistoryOptions & OrderOptions & TopupOptions & WebhookOptions;
+export type AppOptions = HistoryOptions & OrderOptions & ReconciliationOptions & TopupOptions & WebhookOptions;

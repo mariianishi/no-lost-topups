@@ -1,14 +1,12 @@
 // The processing of a saved event, in one transaction: the top-up, its ledger entry and the mark on
 // the event are written together, or none of them.
 import { logger } from "@no-lost-topups/shared/logger";
-import { okAsync, ResultAsync } from "neverthrow";
+import { ResultAsync } from "neverthrow";
+import { applyPayment, type Applied } from "../apply-payment.js";
 import type { WebhookSettings } from "../config.js";
 import type { Database, Transaction } from "../db/connection.js";
 import { toError } from "../db/errors.js";
-import { appendLedgerEntry } from "../db/ledger.js";
-import { isRecordedElsewhere, lockTopup, updateTopup } from "../db/topups.js";
 import { claimEvent, markInvalid, markProcessed, recordFailure, type ClaimedEvent } from "../db/webhook-events.js";
-import { decideTopup, type Decision } from "../topup-decision.js";
 import { readEvent, type WebhookEvent } from "./event.js";
 
 /** For inside a transaction, where a throw is what rolls it back. */
@@ -25,28 +23,8 @@ function applyEvent(
     { payment }: WebhookEvent,
     now: Date,
 ): ResultAsync<Applied, Error> {
-    return lockTopup(tx, payment.reference).andThen((topup) =>
-        (topup ? isRecordedElsewhere(tx, payment.id, topup.id) : okAsync(false)).andThen((elsewhere) => {
-            const decision = decideTopup({ source: "webhook" }, topup, payment, elsewhere);
-            const applied: Applied = { topupId: topup?.id, notCredited: decision.notCredited };
-            const write = topup
-                ? updateTopup(tx, topup.id, {
-                      ...decision.update,
-                      ...(decision.recordOperationId && { operator_operation_id: payment.id }),
-                  }).andThen(() =>
-                      decision.credit
-                          ? appendLedgerEntry(tx, {
-                                kind: "topup",
-                                topupId: topup.id,
-                                ...decision.credit,
-                                buyerId: topup.buyer_id,
-                                amountCents: topup.amount_cents,
-                            })
-                          : okAsync(undefined),
-                  )
-                : okAsync(undefined);
-            return write.andThen(() => markProcessed(tx, id, now)).map(() => applied);
-        }),
+    return applyPayment(tx, { source: "webhook" }, payment.reference, payment, now).andThen((applied) =>
+        markProcessed(tx, id, now).map(() => applied),
     );
 }
 
@@ -184,11 +162,6 @@ export interface ProcessingOptions {
     webhook: WebhookSettings;
     /** The clock that says when an event was received, is due and was processed. */
     now?: () => Date;
-}
-
-interface Applied {
-    topupId: string | undefined;
-    notCredited: Decision["notCredited"];
 }
 
 type Outcome = { eventId: string } & (

@@ -23,6 +23,16 @@ const config = {
         /** How many due events one sweep reads. */
         sweepBatchSize: 100,
     },
+    reconciliation: {
+        /** How long after its creation a failed top-up can still be upgraded. */
+        failedRecheckMs: 24 * 60 * 60 * 1000,
+        /** How many top-ups one read of a run takes. */
+        topupBatchSize: 100,
+        /** How many payments a run asks the operator for at a time, the most that it gives. */
+        operatorPageSize: 100,
+        /** How many runs one page of the list holds. */
+        pageSize: 20,
+    },
     database: {
         poolSize: 10,
         // A stuck transaction makes the others fail fast instead of piling up.

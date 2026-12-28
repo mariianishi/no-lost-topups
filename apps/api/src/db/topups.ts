@@ -53,6 +53,40 @@ export function setOperatorOperationId(sql: Database, topupId: string, operation
     return ResultAsync.fromPromise(run(), wrapError("Cannot record the operator payment"));
 }
 
+/**
+ * The ids of the next top-ups that a reconciliation run checks, oldest first: every pending one,
+ * and the failed ones created at `failedSince` or later. `after` is the last id of the batch before.
+ */
+export function readTopupIdsToCheck(
+    sql: Database,
+    { failedSince, after, limit }: { failedSince: Date; after: string | undefined; limit: number },
+): ResultAsync<string[], Error> {
+    // The place of the last top-up is read from its row, which keeps the microseconds of its time.
+    const later = after
+        ? sql /* sql */ `and (created_at, id) > (select created_at, id from topup where id = ${after})`
+        : sql /* sql */ ``;
+    const run = async () => {
+        const rows = await sql<{ id: string }[]> /* sql */ `
+      select id from topup
+      where status in ('pending', 'failed') and (status = 'pending' or created_at >= ${failedSince}) ${later}
+      order by created_at, id
+      limit ${limit}
+    `;
+        return rows.map((row) => row.id);
+    };
+    return ResultAsync.fromPromise(run(), wrapError("Cannot read the top-ups to check"));
+}
+
+/** Which of the ids are top-ups. Each must have the form of a top-up id, in lower case. */
+export function readExistingTopupIds(sql: Database, ids: string[]): ResultAsync<Set<string>, Error> {
+    if (ids.length === 0) return okAsync(new Set<string>());
+    const run = async () => {
+        const rows = await sql<{ id: string }[]> /* sql */ `select id from topup where id in ${sql(ids)}`;
+        return new Set(rows.map((row) => row.id));
+    };
+    return ResultAsync.fromPromise(run(), wrapError("Cannot look up the top-ups"));
+}
+
 /** Whether the text has the form of a top-up id, so it can be looked up or logged as one. */
 export function isTopupId(text: string): boolean {
     return UUID.test(text);

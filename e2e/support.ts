@@ -23,6 +23,19 @@ export async function paymentsOf(request: APIRequestContext, reference: string):
     return ((await response.json()) as { payments: Payment[] }).payments;
 }
 
+/** A new top-up of 5000 cents, on a request whose base URL is the store API, with what was sent. */
+export async function createTopup(request: APIRequestContext): Promise<{ data: TopupRequest; topup: Topup }> {
+    const data = { amount_cents: 5000, idempotency_key: randomUUID() };
+    const response = await request.post("/topups", { data });
+    expect(response.status()).toBe(201);
+    return { data, topup: (await response.json()) as Topup };
+}
+
+/** The processing state of the saved webhook event, if the store has saved it. */
+export function eventsOf(eventId: string): Promise<unknown[]> {
+    return storeRows(/* sql */ `select processing_state from webhook_event where event_id = '${eventId}'`);
+}
+
 /** The balance of the demo buyer, as their ledger entries sum up in the demo database. */
 export async function balance(): Promise<number> {
     const [row] = await storeRows(/* sql */ `
@@ -61,6 +74,11 @@ export interface Payment {
     id: string;
     reference: string;
     amount_cents: number;
+}
+
+export interface TopupRequest {
+    amount_cents: number;
+    idempotency_key: string;
 }
 
 export interface Topup {

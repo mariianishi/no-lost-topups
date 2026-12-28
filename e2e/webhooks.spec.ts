@@ -1,6 +1,17 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, OPERATOR, paymentsOf, resetOperator, setScenario, storeRows, type Topup } from "./support.js";
+import {
+    API,
+    createTopup,
+    eventsOf,
+    OPERATOR,
+    paymentsOf,
+    resetOperator,
+    setScenario,
+    storeRows,
+    type Topup,
+    type TopupRequest,
+} from "./support.js";
 
 // The store API, the operator and the database of the Compose stack. The top-ups and their credits
 // stay in the demo database.
@@ -23,21 +34,11 @@ test.afterEach(async ({ request }) => {
 const ledgerOf = (topupId: string) =>
     storeRows(/* sql */ `select amount_cents, source from ledger_entry where topup_id = '${topupId}'`);
 
-const eventsOf = (eventId: string) =>
-    storeRows(/* sql */ `select processing_state from webhook_event where event_id = '${eventId}'`);
-
 /** Sends the request of a new top-up again, which answers with the top-up as it is now. */
 async function topupOf(request: APIRequestContext, data: TopupRequest): Promise<Topup> {
     const response = await request.post("/topups", { data });
     expect(response.status()).toBe(200);
     return (await response.json()) as Topup;
-}
-
-async function createTopup(request: APIRequestContext): Promise<{ data: TopupRequest; topup: Topup }> {
-    const data = { amount_cents: 5000, idempotency_key: randomUUID() };
-    const response = await request.post("/topups", { data });
-    expect(response.status()).toBe(201);
-    return { data, topup: (await response.json()) as Topup };
 }
 
 async function waitForConfirmed(request: APIRequestContext, data: TopupRequest): Promise<void> {
@@ -97,12 +98,3 @@ test("an unsigned or stale event gets 401 and changes nothing, and signed now it
     await waitForConfirmed(request, data);
     expect(await ledgerOf(topup.id)).toEqual(CREDIT);
 });
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Types
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-interface TopupRequest {
-    amount_cents: number;
-    idempotency_key: string;
-}
