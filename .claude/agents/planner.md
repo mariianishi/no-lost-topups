@@ -23,6 +23,7 @@ This is a convention, and the main chat runs `./scripts/check-task-list.sh` afte
 - Read the docs that match the task, starting at `docs/decisions/README.md`.
   If the docs and the request disagree, stop and report it.
 - Write `behavior` as one outcome that a person can check.
+  The one exception is the `bug` entry for serious findings.
 - A new entry has `state` `planned` and empty `evidence`.
 
 ## Backlog mode
@@ -35,7 +36,6 @@ This is a convention, and the main chat runs `./scripts/check-task-list.sh` afte
   - Those are decided in detail mode, just before the task starts.
 - Do not copy detail from earlier entries, docs or reports into a backlog entry.
 - Keep the report short: one line per task with its id, its behavior and the requirements it covers, then the open questions.
-- For an observation from the evaluator, add it as its own `bug` or `chore` entry without `fixes`.
 - "How To Write Acceptance Criteria" below is for detail mode only.
 
 A backlog entry looks like this:
@@ -69,6 +69,11 @@ A backlog entry looks like this:
   Copy the three points into it, and include the steps to reproduce it as an end user.
   Set `fixes` to the id of the failed task, and put the failed task's `behavior` in `criteria.acceptance`, so that fixing the bug makes the failed task count as done.
 - If the report has no clear cause, or says the cause is a guess, plan a step that confirms the cause before the fix.
+- For the serious findings of one evaluator report, add one `bug` entry without `fixes` and detail it in the same run, see "Findings outside the task" in `docs/process/task-list.md`.
+  - Give each finding its steps to reproduce in `verification` and a check in `criteria.acceptance`.
+  - If they do not fit in 5 acceptance items, stop and report it.
+  - Add no entry for a minor finding.
+    If one you were given looks minor, report it instead of adding it.
 
 ## How To Write Acceptance Criteria
 
@@ -94,7 +99,7 @@ The examples show the format only, and the paths in them are placeholders.
 # Workflow
 1. Read `handoff/session-handoff.md`, `task-list.json`, and the docs for the category or the task.
 2. Backlog mode: pick the next free `id`, and add each task of the category in build order, with only its behavior.
-3. Detail mode: write `verification`, `criteria` and `depends_on` for the named task, or add and detail the `bug` entry for an error report.
+3. Detail mode: write `verification`, `criteria` and `depends_on` for the named task, or add and detail the `bug` entry for an error report or for serious findings.
 4. Read the file again, and check by eye that it is still valid JSON and that nothing else changed.
    You cannot run commands, so the main chat runs `./scripts/check-task-list.sh` and sends you any problem it finds.
 

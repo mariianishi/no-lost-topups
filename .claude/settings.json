@@ -1,5 +1,18 @@
 {
   "cleanupPeriodDays": 365,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); printf '%s' \"$input\" | node \"$CLAUDE_PROJECT_DIR/.claude/hooks/project-bash-guard.mjs\"; status=$?; if [ \"$status\" -eq 0 ] || [ \"$status\" -eq 2 ]; then exit \"$status\"; fi; case \"$input\" in *psql*) echo \"The project's psql guard is broken, so psql does not run\" >&2; exit 2 ;; esac"
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(ls *)",
@@ -16,6 +29,7 @@
       "Bash(git log *)",
       "Bash(git show *)",
       "Bash(git branch *)",
+      "Bash(git ls-files *)",
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git switch *)",
@@ -35,16 +49,20 @@
       "Bash(pnpm run lint *)",
       "Bash(pnpm run format:check)",
       "Bash(pnpm run format:check *)",
-      "Bash(pnpm --filter * run build *)",
-      "Bash(pnpm --filter * run typecheck *)",
-      "Bash(pnpm --filter * run lint *)",
+      "Bash(pnpm --filter @no-lost-topups/api run build)",
+      "Bash(pnpm --filter @no-lost-topups/api run typecheck)",
+      "Bash(pnpm --filter @no-lost-topups/operator run build)",
+      "Bash(pnpm --filter @no-lost-topups/operator run typecheck)",
+      "Bash(pnpm --filter @no-lost-topups/web run build)",
+      "Bash(pnpm --filter @no-lost-topups/web run typecheck)",
+      "Bash(pnpm --filter @no-lost-topups/shared run build)",
+      "Bash(pnpm --filter @no-lost-topups/shared run typecheck)",
       "Bash(pnpm test)",
       "Bash(pnpm test *)",
       "Bash(pnpm run test)",
       "Bash(pnpm run test *)",
       "Bash(pnpm run test:e2e)",
       "Bash(pnpm run test:e2e *)",
-      "Bash(pnpm --filter * test *)",
       "Bash(pnpm exec vitest *)",
       "Bash(pnpm exec playwright test)",
       "Bash(pnpm exec playwright test *)",
@@ -60,7 +78,7 @@
       "Bash(docker compose ps *)",
       "Bash(docker compose logs)",
       "Bash(docker compose logs *)",
-      "Bash(docker compose exec postgres psql -U agent_readonly *)",
+      "Bash(./scripts/db-query.sh *)",
       "Bash(curl * http://localhost:*)",
       "Bash(curl http://localhost:*)",
       "Bash(chrome-devtools-axi open http://localhost:*)",
@@ -105,6 +123,8 @@
       "Bash(pnpm add *)",
       "Bash(pnpm remove *)",
       "Bash(pnpm update *)",
+      "Bash(pnpm run db:reset)",
+      "Bash(pnpm run db:reset *)",
       "Bash(pnpm exec playwright install)",
       "Bash(pnpm exec playwright install *)",
       "Bash(docker compose down -v *)",

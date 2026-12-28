@@ -1,0 +1,9 @@
+# Documents and process files are written by hand and are not reformatted.
+*.md
+.claude/
+docs/
+handoff/
+task-list.json
+
+# Generated
+pnpm-lock.yaml

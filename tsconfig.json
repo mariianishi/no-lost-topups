@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Playwright's types name DOM types, for the code that a test runs in the page.
+    "lib": ["es2025", "dom"],
+    "types": ["node"]
+  },
+  "include": ["vitest.config.ts", "playwright.config.ts", "e2e/**/*.ts"]
+}

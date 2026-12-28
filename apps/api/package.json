@@ -1,0 +1,21 @@
+{
+  "name": "@no-lost-topups/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "catalog:",
+    "@no-lost-topups/shared": "workspace:*",
+    "hono": "catalog:",
+    "neverthrow": "^8.2.0",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  }
+}

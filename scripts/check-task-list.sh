@@ -81,7 +81,7 @@ problems="$(jq -r --argjson base "$base_json" '
            elif ($e.behavior | [splits("\\s+")] | map(select(length > 0)) | length) > 30
              then "\($id): behavior has more than 30 words" else empty end),
           (if ($e.criteria? | type) != "object" then "\($id): criteria must be an object"
-           elif $e.state? == "planned" and ($e | is_backlog) then empty
+           elif ($e.state? | IN("planned","cancelled")) and ($e | is_backlog) then empty
            elif $e.state? == "planned" and ($e.verification? == "" or $e.criteria? == {})
              then "\($id): a planned task has both verification and criteria empty (backlog) or both filled in (detailed)"
            else
