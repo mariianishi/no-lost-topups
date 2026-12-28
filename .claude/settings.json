@@ -37,6 +37,7 @@
       "Bash(./init.sh)",
       "Bash(./scripts/check-task-list.sh)",
       "Bash(./scripts/check-task-list.sh *)",
+      "Bash(./scripts/check-md-lines.sh)",
       "Bash(pnpm install)",
       "Bash(pnpm install --frozen-lockfile)",
       "Bash(pnpm run build)",

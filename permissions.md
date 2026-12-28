@@ -19,6 +19,7 @@ Install, build and check:
 - `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`
 - `pnpm --filter @no-lost-topups/<api|operator|web|shared> run build` and `run typecheck`, with nothing after them
 - `./scripts/check-task-list.sh`
+- `./scripts/check-md-lines.sh`, with nothing after it
 
 Test:
 - `pnpm test`, `pnpm run test`

@@ -13,6 +13,8 @@ Read the file that matches your task and skip the rest.
   Read when working on anything that changes a balance.
 - [stack-and-tooling.md](stack-and-tooling.md): languages, frameworks, repository layout.
   Read when setting up or adding dependencies.
+- [database.md](database.md): the local stack and its databases, schema assumptions, database URLs, the query script.
+  Read when working on the database setup, the schema, connection URLs or queries.
 - [testing-and-delivery.md](testing-and-delivery.md): test strategy and deferred work such as high load.
   Read when planning tests or optimization.
 
