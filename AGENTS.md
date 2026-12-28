@@ -138,6 +138,11 @@ Before the project has a `package.json`, the items that need code are skipped, a
 - Keep it under one page.
   Only report what you actually ran or checked.
 
+### Category summaries
+- After a category is complete, see "Running the task loop", write `docs/summaries/<category>.md`, for example `docs/summaries/foundation.md`.
+  It has the same four parts and the same limits as a task summary, for the category as a whole.
+- Commit it on the category's branch as `docs: summarize the <category> category` and push it, before reporting the category as finished.
+
 ### Git
 - Work for a category goes on its own branch, named `feat/<category>`, for example `feat/foundation`.
   Create it from `main`, the base branch.
