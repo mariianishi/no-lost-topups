@@ -48,3 +48,27 @@ From earlier tasks:
   Check this when an HTTP client is chosen.
 - `logger.error(err)` overwrites the Error's own `level` field.
 - `packages/shared/tsconfig.build.json` does not reset `customConditions`, which matters when a second shared package imports the logger.
+
+From T05 and T29:
+- The mock operator's `POST /payments` and `POST /reset` need no authentication, so a web page open on this machine could send them.
+  Read in the code, not tried.
+- After a restart of the operator its cursor positions start at 0 again, so a cursor from before can skip new payments.
+  Read in the code, not run.
+  Reconciliation should not keep a cursor between runs.
+- The evaluator's guard refuses `curl -X`, so it cannot run the hand commands for the operator in "Run and verify".
+- The log message of a failed reset joins two texts with no separator, "reset failed The database was reset, ...".
+
+From T06, for the planner when it details T09:
+- `e2e/operator-webhooks.spec.ts` relies on the API answering 404 to `POST /webhooks`, so T09 must change that test.
+  Check `e2e/operator-scenarios.spec.ts` too, which reads the attempts from the operator's log.
+- The `api` service in `docker-compose.yml` needs the same `WEBHOOK_SECRET` fallback as `operator`.
+
+From T06's evaluation:
+- The reset test in `e2e/operator-webhooks.spec.ts` waits 5 s, which equals the default webhook timeout.
+
+From T07:
+- For T08: under the `fail` scenario, creating a payment returns a `failed` payment.
+- For T09 and T12: a resent webhook does not cancel an earlier one that is still retrying, so an older version of a payment can arrive after a newer one.
+- A test in `e2e/operator-payments.spec.ts` resets only at the end of its body, so a failure midway leaves its payment in the operator.
+- For T16: the browser needs a way to reach the operator.
+- The test webhook receiver is partly duplicated between `webhooks.test.ts` and `scenarios.test.ts`, and the log reader between two e2e specs.

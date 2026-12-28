@@ -2,6 +2,22 @@
 
 Part of [session-handoff.md](session-handoff.md).
 
+- Main chat: `4c81df90-d9a6-4bf6-9ecf-f16db82fa906`
+- T05, planner (detail mode): `a18c2e2fe18b58a9d`
+- T05, generator: `afe7af864631f0896`
+- T05, evaluator: `a7b000a4fcb89d1e5`
+- T29, planner (detail mode): `a9aa3ec01140b03f1`
+- T29, generator: `a71e22550bc377748`
+- T29, evaluator (also T05): `a2d3c8c341d6a155c`
+- T06, planner (detail mode): `adbbed8d505e40432`
+- T06, generator: `af4311187615b74c1`
+- T06, evaluator: `ae160d036ad6fce25`
+- T07, planner (detail mode): `a75a57e99e2b4649f`
+- T07, generator: `abd74417ea86ba13a`
+- T07, evaluator: `a686236e643822a89`
+
+From earlier sessions:
+
 - Main chat: `bb649e68-db1f-4b7a-9b26-9274cdfcc14c`
 - T03, generator: `af2fd054a4ffaac4e`
 - T03, evaluator: `a3987a04dc25f7fc3`
@@ -9,9 +25,6 @@ Part of [session-handoff.md](session-handoff.md).
 - T04, generator: `a594854544852a5f5`
 - T04, evaluator: `ac56609ccae7fa2b9`
 - No task, web-fetch (read the Claude Code permission docs): `a1bf4ce46e8b2258c`
-
-From earlier sessions:
-
 - Main chat: `dd264de4-12e9-4a0c-8e0a-ade25b859b26`
 - T22, generator: `ab1fc28017f39a0b8`
 - T22, evaluator: `a7040b440c0b0719f`

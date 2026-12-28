@@ -3,6 +3,9 @@
 Part of [session-handoff.md](session-handoff.md).
 
 Still valid from earlier sessions:
+- The user merges. The main chat merged pull request 1 once, because the user asked for that one.
+- Each finished category gets a summary in `docs/summaries/`.
+- A Markdown file has at most 150 lines, checked by `./scripts/check-md-lines.sh`.
 - `cp .env.example .env` stays off the ask list, and the deny rule for `.env` stays.
   Only the user copies it.
 - The user starts Docker themself.
