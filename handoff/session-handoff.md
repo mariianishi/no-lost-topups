@@ -19,33 +19,30 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 11:17
+2026-12-28 11:55
 
 ## Done
 
-- T27 (`bug`) stays `failed`, and T28, its fix, is `done`, so T27 counts as done.
-  Both are committed as `fix: T27 and T28 refuse redirecting database URLs and query Postgres through a script`.
-- Database URLs with parameters are refused, and `db:setup` and `db:reset` check the connected database.
-- Agents query with `./scripts/db-query.sh`, the only allow rule for a query, and a hook refuses the direct `psql` commands it can read.
-- Before that commit these passed: build, typecheck, lint, format check, 347 tests, the task list check, the debug-code grep and `./init.sh`.
-
-- T22 (`bug`) stays `failed`, and T24, its fix, is `done`.
-- T02 is `done`: the Compose stack, the schema and seed, the test database guard, `db:setup` and `db:reset`.
-- T25 (`bug`) is `done`: a malformed database URL no longer prints part of its password.
-- T26 is `done`: the app connects as `store_app`, `store_owner` owns the databases, `postgres` only creates roles and databases, and `agent_readonly` reads.
-- The evaluator has a command guard, a `PreToolUse` hook in `.claude/hooks/` that runs only allowed and approved commands.
-- The planner detailed T03, including the check that a ledger entry matches its top-up or order, as composite foreign keys.
-- `AGENTS.md` has new rules: a summary per passed task in `docs/summaries/`, one commit per task with its fixes, then push.
-- T02, T25 and T26 are one commit, because they edit the same files.
-  The guard is a second commit.
-  `feat/foundation` is pushed after this handoff, no pull request is open and nothing is merged.
-- Before the commits these passed: build, typecheck, lint, format check, 266 tests, the task list check, the debug-code grep and `./init.sh`, and only `.env.example` is tracked.
+- The `foundation` category is complete: T01 to T04 and T24 to T26 and T28 are `done`, T22 and T27 are `failed` and fixed, and T23 is `cancelled`.
+- T03: the ledger module (`getBalance`, `appendLedgerEntry`) and migration `0002`, which checks each entry against its top-up or order.
+  Commit `a38939f`.
+- T04: Playwright, one page-load test in `e2e/`, and `pnpm run test:e2e`.
+  Commit `415af8e`.
+- `AGENTS.md` has the task loop rules: "Running the task loop", "Ask first", and new bug task limits.
+  Commit `b98daf5`.
+- `evaluator-approved.txt` is back to its header.
+  Commit `f6433dd`.
+- All of these are pushed to `origin/feat/foundation`.
+  No pull request is open and nothing is merged.
+- On the final state these passed: build, typecheck, lint, format check, 379 tests, the task list check, the debug-code grep (also run on `e2e/`), the tracked `.env` check and `./init.sh`.
+  `pnpm run test:e2e` passed in T04's evaluation.
+- No `bug` task was added in this session.
 
 ## In Progress
 
 No task is `active` or `in_review`.
 
-Left outside the repository, for the user to delete:
+Left outside the repository by an earlier session, for the user to delete:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
 - the Docker images of the scratch copies, such as `t02-fresh-api`
 
@@ -53,14 +50,24 @@ The stack of this project was left running.
 
 ## Next Steps
 
-1. Ask the user whether to narrow the `pnpm --filter *` allow rules, the first item under "Minor Findings".
-2. Run T03, the ledger module.
-   It is detailed, and its data model and schema decision go into `docs/architecture.md` and `docs/decisions/`.
-   `store_app` cannot use `FOR UPDATE` or `FOR SHARE` on `ledger_entry`, because it has no UPDATE there.
-   Its `verification` queries with direct `psql`, which is no longer pre-approved: the generator and the main chat use `./scripts/db-query.sh`, and the evaluator has the exact commands in `evaluator-approved.txt`.
-   Empty that file back to its header when T03 is done.
+1. The user merges `feat/foundation` into `main`.
+   Until then, a `feat/operator` branch made from `main` has none of the code.
+2. Then run the loop for `operator`: T05, T06 and T07, none of them detailed yet.
+3. Ask the user whether to narrow the `pnpm --filter *` allow rules, the first item under "Minor Findings".
+4. Ask the user whether the Session Exit Checklist should run `pnpm run test:e2e` and include `e2e/` in its debug-code grep.
 
 ## Minor Findings
+
+From T03:
+- A top-up or order id that is not a UUID gives a wrapped Postgres error from `appendLedgerEntry`, not the "no such" refusal.
+  Read in the code, not run.
+  T09 should validate the operator's reference first.
+- The `catalog_item_id` of a paid order can still change, and "Schema assumptions" does not name it.
+- `docs/decisions/stack-and-tooling.md` has 173 lines, over the limit of 150.
+
+From T04:
+- "Repository structure" in `docs/architecture.md` does not list `e2e/` or `playwright.config.ts`.
+- The debug-code grep of the Session Exit Checklist does not cover `e2e/`, although lint does.
 
 From T27 and T28:
 - The `pnpm --filter * run`, `typecheck`, `lint` and `test` allow rules also match `pnpm --filter <package> exec ...`, which can run `psql` as any user.
@@ -68,7 +75,6 @@ From T27 and T28:
 - Both command guards read a command before the shell expands braces.
   In the evaluator's guard this also lets `find . {-delete,}` through, by reading.
 - The project guard misses launchers it does not list, such as `stdbuf`, and refuses some reading commands, such as a search for escaped backticks with `psql`.
-- The `select count(*)` line in `evaluator-approved.txt` acts as a wildcard.
 - No test fails if `openTestDatabase` stops checking the connected database name.
 - A comment in `.claude/hooks/check-command.mjs` still says the allow rule fixes `-U agent_readonly`.
 - ESLint ignores `.claude/hooks/`.
@@ -100,6 +106,15 @@ From earlier tasks:
 
 ## Agent Sessions
 
+- Main chat: `bb649e68-db1f-4b7a-9b26-9274cdfcc14c`
+- T03, generator: `af2fd054a4ffaac4e`
+- T03, evaluator: `a3987a04dc25f7fc3`
+- T04, planner (detail mode): `a98d1a423d18abed0`
+- T04, generator: `a594854544852a5f5`
+- T04, evaluator: `ac56609ccae7fa2b9`
+
+From earlier sessions:
+
 - Main chat: `dd264de4-12e9-4a0c-8e0a-ade25b859b26`
 - T22, generator: `ab1fc28017f39a0b8`
 - T22, evaluator: `a7040b440c0b0719f`
@@ -123,9 +138,6 @@ From earlier tasks:
 - T27, evaluator: `a2766d8e2180e1036`
 - T28, planner (detail mode): `a6c0af062aed678b0`
 - T28, evaluator: `a2c19dc8a3d1085de`
-
-From earlier sessions:
-
 - Main chat: `080f8558-2def-4dec-8b6d-f0c56f0db689`
 - T01, planner (detail mode): `afb6ffe6a271f29fb`
 - T01, generator: `ad35edde40d1554d6`
@@ -137,47 +149,30 @@ The agent runs that planned the backlog in an earlier session were not recorded 
 
 ## Blockers And Decisions
 
-Decided by the user on 2026-12-26, in this session:
-- Declaring `@types/node` in the apps was approved.
-- The logging decision was updated for the Error text redaction.
-- The `@no-lost-topups/source` export condition is recorded as a decision.
-- The scratch copy, `node -e` and probe commands were approved for the T22 chain only.
-- The user starts Docker themself.
-- For T02: the packages `postgres`, `neverthrow`, `hono` and `@hono/node-server`, the images `postgres:18-alpine` and `node:26-alpine`, the verification commands, and edits to `init.sh`, `docs/decisions/` and the permission lists.
-- T02 design: Hono, Postgres 18, `vite preview`, ports 5173, 3000 and 3001.
-  Postgres moved to host port 5434, because other projects hold 5432 and 5433.
-  The T02 `verification` still says 5432, because a detailed entry cannot be edited.
-- Two database roles replace the superuser connection (T26).
-- The ledger match check and its test are part of T03.
-- The evaluator runs only approved commands, enforced by a hook.
-  Per-task extra commands go into `.claude/hooks/evaluator-approved.txt`, only with the user's approval.
-- `cp .env.example .env` stays off the ask list, and the deny rule for `.env` stays.
-  Only the user copies it.
-- The task summary rule, and commit and push after a passed feature and its fixes.
-
-Decided by the user later in the same session:
-- A third bug task, T27, for the two T26 findings, with the change to the permission setup.
-- A fourth, T28, after T27 failed, kept minimal: the script and the allow rule.
-  The guards' parsing is not patched further.
+Decided by the user on 2026-12-28, in this session:
+- The task loop rules in `AGENTS.md`: at most 2 `bug` tasks for one original task and 4 in one run, then stop.
+  Ask before editing protected files, deleting non-test data or changing requirements.
+- The "Schema assumptions" decision was updated for the ledger match check.
+- Adding the dev dependency `@playwright/test` and downloading Chromium were approved.
+- Removing the T03 lines from `evaluator-approved.txt` was approved.
 
 To know:
-- Four `bug` tasks were added in this run (T24, T25, T27, T28), so ask before adding another.
-- The T27 generator used `python3` and `sed` although told to use only allowed commands.
-- The main chat ran `chmod +x` on the new script, which is not on the allow list.
-- The main chat implemented T28 itself, because it is all harness files.
-- The T02 generator's first test and database commands tried to log in to another project's Postgres on 5432 with the placeholder password.
-  The logins failed, so nothing was written.
-- The T02 evaluator went beyond the approved list, which led to the guard.
-- The T26 generator removed `apps/api/src/db/readonly-role.ts` with `rm`, which is on the ask list.
-  It was uncommitted T02 work, now split into `roles.ts` and `grants.ts`.
-- The logger searches slightly more text than "Error text", which is what the user approved.
-  The logging decision describes it.
-- Agents' `rm -rf` in the scratchpad is denied, so do not plan a verification that needs a delete.
-- Agents and the main chat used `python3`, `sed`, `mkdir` and similar commands, which are not on the allow list in `permissions.md`.
+- The main chat ran `python3`, `cp`, `mkdir`, `diff`, `rm`, `rmdir`, `ps` and `date` without asking, although they are not on the allow list in `permissions.md`.
+  `rm` is on the ask list, and removed only files that this session made.
+- The T04 evaluator's `./init.sh` with a redirect to a log was refused by its guard.
+  It then ran plain `./init.sh`, the step as written.
+- `appendLedgerEntry` needs the caller to roll back on an error, which matters for T09, T10 and T11.
+- A `chrome-devtools-axi` bridge that has run since 2026-12-26 was left alone.
 
 Still valid from earlier sessions:
-- Docker Compose starts in T02.
-- How findings are sorted, the limit of 2 new `bug` tasks in one run, and the order of work are in "Work" in the Rules in `AGENTS.md`.
+- `cp .env.example .env` stays off the ask list, and the deny rule for `.env` stays.
+  Only the user copies it.
+- The user starts Docker themself.
+- The evaluator runs only approved commands, enforced by a hook.
+  Per-task extra commands go into `.claude/hooks/evaluator-approved.txt`, only with the user's approval.
+- The guards' parsing of commands is not patched further.
+- Postgres is on host port 5434, because other projects hold 5432 and 5433.
+- How findings are sorted, the bug task limits and the order of work are in "Work" in the Rules in `AGENTS.md`.
 - The missing favicon gets no task.
   Do not plan it again.
 - TypeScript is pinned to `~6.0.3`, and log redaction goes by field name and, in Error text, by shape, see `docs/decisions/stack-and-tooling.md`.
