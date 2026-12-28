@@ -3,6 +3,9 @@ import { defineConfig } from "@playwright/test";
 // The tests drive the Docker Compose stack, which ./init.sh starts, so Playwright starts no server.
 export default defineConfig({
     testDir: "e2e",
+    // They switch the periodic reconciliation of the stack off for the tests, and on again after.
+    globalSetup: "./e2e/global-setup.ts",
+    globalTeardown: "./e2e/global-teardown.ts",
     // The stack is shared, and a test may reset the mock operator, which removes every payment. So no
     // two tests run at once.
     workers: 1,

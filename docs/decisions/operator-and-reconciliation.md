@@ -122,3 +122,22 @@ Decision:
 Why: the page shows the result of the button at once, and a correct credit is never undone because a later lookup failed.
 Rejected: a status column for runs (needs a migration), and a grace period for new top-ups.
 Known limitation: the list of runs cannot tell a running run from a failed one, as both have no `finished_at`.
+
+## 2026-12-28 The periodic job and its switch
+Decision:
+- `GET` and `PUT /reconciliation/schedule` answer 200 with `{enabled, interval_ms}`.
+- `PUT` takes `{"enabled": boolean}`, and anything else gets 400 `{"error":"invalid_request"}` with no change.
+- The first run comes one interval after the start or after switching on, and switching on while on does not postpone it.
+- Switching off cancels the next run, and a running one finishes without `PUT` waiting for it.
+- The next run comes one interval after the previous one ends.
+- A tick during another run is skipped and logged, and a failed run is tried again at the next tick.
+- The interval is `RECONCILIATION_INTERVAL_MS`, default 30000, and a bad value stops the API from starting.
+- There is no handling on shutdown, so a cut-off run keeps no `finished_at`.
+- The start of the job and each change of the switch are logged.
+- Every periodic run is recorded, also one that recovers nothing.
+- End-to-end tests switch the job off while they run, and on again after.
+
+Why: the job stays one timer in the API process, and tests decide when a run happens.
+Known limitations:
+- The 20 newest runs can all be empty after 10 minutes.
+- A killed end-to-end run leaves the job off until the API restarts.

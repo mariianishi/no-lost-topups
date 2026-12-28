@@ -32,6 +32,8 @@ const config = {
         operatorPageSize: 100,
         /** How many runs one page of the list holds. */
         pageSize: 20,
+        /** How long the periodic job waits after a run, unless the environment says otherwise. */
+        defaultIntervalMs: 30_000,
     },
     database: {
         poolSize: 10,
@@ -119,6 +121,12 @@ function retryDelaysMs(env: NodeJS.ProcessEnv): Result<number[], Error> {
             : ok(value);
     });
     return Result.combine(parts);
+}
+
+/** How long the periodic reconciliation waits after one run before the next. */
+export function reconciliationIntervalMs(env: NodeJS.ProcessEnv): Result<number, Error> {
+    const { defaultIntervalMs } = config.reconciliation;
+    return positiveNumber(env, "RECONCILIATION_INTERVAL_MS", defaultIntervalMs, "milliseconds");
 }
 
 /** How the store checks the signature of a webhook, and processes the saved events. */

@@ -12,6 +12,14 @@ export async function setScenario(request: APIRequestContext, scenario: "deliver
     expect((await request.put(`${OPERATOR}/scenario`, { data: { scenario } })).status()).toBe(200);
 }
 
+/**
+ * Switches the periodic reconciliation of the store. It is off while the end-to-end tests run, so no
+ * run changes what a test made, see global-setup.ts.
+ */
+export async function setSchedule(request: APIRequestContext, enabled: boolean): Promise<void> {
+    expect((await request.put(`${API}/reconciliation/schedule`, { data: { enabled } })).status()).toBe(200);
+}
+
 /** Cancels what is still waiting to be sent, removes the payments, and restores deliver. */
 export async function resetOperator(request: APIRequestContext): Promise<void> {
     expect((await request.post(`${OPERATOR}/reset`)).status()).toBe(204);

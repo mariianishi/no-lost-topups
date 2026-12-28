@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, OPERATOR, resetOperator, setScenario } from "./support.js";
+import { API, OPERATOR, resetOperator, setScenario, setSchedule } from "./support.js";
 
 // The store answers a signed webhook with 2xx, so an attempt fails here because the api service is
 // stopped.
@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 });
 
 // Runs after a failed test too, so the stack is left with its api service.
-test.afterAll(async () => {
+test.afterAll(async ({ request }) => {
     test.setTimeout(60_000);
     await compose("start", "api");
     const health = () =>
@@ -27,6 +27,8 @@ test.afterAll(async () => {
             () => undefined,
         );
     await expect.poll(health, { timeout: 45_000 }).toBe(200);
+    // The api service starts with the periodic reconciliation on.
+    await setSchedule(request, false);
 });
 
 // Another scenario, set by hand or by an earlier test, would delay or drop the webhook.

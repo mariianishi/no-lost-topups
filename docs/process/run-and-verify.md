@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API answers a health check, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history` and `POST` and `GET /reconciliation/runs`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
+The API answers a health check, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST` and `GET /reconciliation/runs` and `GET` and `PUT /reconciliation/schedule`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -41,7 +41,7 @@ Tests:
 
 End-to-end check, in a real browser against the running stack, in this order:
 1. `./init.sh` starts the stack.
-   The check starts no server of its own, and fails with `ERR_CONNECTION_REFUSED` when the stack is down.
+   The check starts no server of its own, and fails before the first test when the stack is down.
 2. `pnpm exec playwright install chromium` downloads the browser, once per machine and again after a Playwright version change.
    It is a network call to a host that is not `localhost`, so ask first.
 3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
@@ -50,6 +50,8 @@ End-to-end check, in a real browser against the running stack, in this order:
    It signs webhooks with the placeholder secret of `.env.example`, so the stack must use that one.
    It leaves top-ups, orders, ledger entries, webhook events and reconciliation runs in the demo database `store`, which `pnpm run db:reset` removes, and it spends the demo balance.
    Its reconciliation run also marks older `pending` top-ups that the operator does not know as `not_found`.
+   It switches the periodic reconciliation off while it runs, and on again after, so a killed run leaves it off until `./init.sh`.
+   One test waits for periodic runs, for over a minute.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
@@ -67,6 +69,8 @@ Store API, by hand:
   `curl "http://localhost:3000/history?cursor=<next_cursor>"` answers the next page.
 - `curl -X POST http://localhost:3000/reconciliation/runs` makes a reconciliation run and answers 201 with what it recovered, and writes to `store`.
   `curl http://localhost:3000/reconciliation/runs` lists the runs, newest first.
+- The stack makes a run by itself every 30 s, or every `RECONCILIATION_INTERVAL_MS`, which also writes to `store`.
+  `curl http://localhost:3000/reconciliation/schedule` shows the switch, and `curl -X PUT -H 'content-type: application/json' -d '{"enabled":false}' http://localhost:3000/reconciliation/schedule` turns it off until the API restarts.
 
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
