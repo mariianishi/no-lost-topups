@@ -1,20 +1,17 @@
 // Runs once before the database tests. A failure here fails the whole run, so no database test is
 // ever skipped.
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { ok, safeTry } from "neverthrow";
 import type { TestProject } from "vitest/node";
-import { requireVariable } from "../../config.js";
+import config, { requireVariable } from "../../config.js";
 import { readSetupConfig } from "../setup-config.js";
 import { prepareDatabase, setupRolesAndDatabases } from "../setup.js";
 import { checkTestDatabaseUrl } from "../test-database-guard.js";
 import { openTestDatabase } from "./test-database.js";
 
-const ENV_FILE = fileURLToPath(new URL("../../../../../.env", import.meta.url));
-
 export default async function setup(project: TestProject): Promise<void> {
     // A variable that is already set wins over the file.
-    if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+    if (existsSync(config.paths.envFile)) process.loadEnvFile(config.paths.envFile);
 
     const result = await safeTry(async function* () {
         // Every test URL, before anything connects.

@@ -61,7 +61,7 @@ export function createOperatorPayment(
     order: PaymentOrder,
     timeoutMs: number = config.operator.callTimeoutMs,
 ): ResultAsync<string, "operator_unavailable"> {
-    const url = `${operatorUrl.replace(/\/$/, "")}/payments`;
+    const url = `${operatorUrl.replace(/\/$/, "")}${config.operator.paymentsPath}`;
     const attempts = async (): Promise<Result<string, "operator_unavailable">> => {
         for (let attempt = 1; attempt <= config.operator.callAttempts; attempt += 1) {
             const result = await attemptPayment(url, order, timeoutMs);

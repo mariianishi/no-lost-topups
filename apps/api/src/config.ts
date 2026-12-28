@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { err, ok, type Result } from "neverthrow";
 import { parseDatabaseUrl } from "./db/database-url.js";
 
@@ -16,9 +17,17 @@ const config = {
     operator: {
         // Where docker-compose.yml publishes the mock operator on the host.
         defaultUrl: "http://127.0.0.1:3001",
+        paymentsPath: "/payments",
+        resetPath: "/reset",
         callAttempts: 3,
         callTimeoutMs: 2_000,
         resetTimeoutMs: 5_000,
+    },
+    paths: {
+        // The same relative path from the sources and from the build.
+        migrationsDirectory: new URL("../migrations/", import.meta.url),
+        // The .env file of the repository, which the test setup loads.
+        envFile: fileURLToPath(new URL("../../../.env", import.meta.url)),
     },
 } as const;
 
