@@ -47,10 +47,13 @@ Before the project has a `package.json`, the items that need code are skipped, a
 ### Work
 - Work on one feature at a time.
 - Keep changes within the selected feature scope unless a blocker forces a narrow supporting fix, and name that fix in the report.
+- Do not add a feature or security hardening that no current task asks for.
+  Note the idea in the handoff under **Minor Findings**, for later.
+  A serious finding, as defined below, still gets its `bug` task.
 - Do not mark a feature complete just because code was added.
   A task is `done` only after it passes [verification.md](docs/process/verification.md).
 - Do not silently change verification rules during implementation.
-  If a `verification` is wrong, say so and change it openly.
+  If a `verification` is wrong, say so, and ask the user before changing it.
 - Prefer durable repo artifacts over chat summaries.
 - A bug task starts by reproducing the bug end to end, as an end user would see it.
 - Fix lint errors, failing tests, and flaky tests when you see them, even if another change caused them.
@@ -60,14 +63,29 @@ Before the project has a `package.json`, the items that need code are skipped, a
     All serious findings of one evaluator report go into one `bug` task.
   - Minor: everything else.
     It gets no task, and is listed in the handoff.
-- The main chat does not ask the user before adding a `bug` task for serious findings.
+- Within the limits below, the main chat does not ask the user before adding a `bug` task for serious findings.
   It names each new task in its report.
 - A run is one session of the main chat.
-  If a run would produce more than 2 new `bug` tasks, fixes for failed tasks included, stop and ask the user before adding the third.
+- At most 2 new `bug` tasks for one original task, and 4 in one run, fixes for failed tasks included.
+  The `bug` tasks for an original task are the fixes along its `fixes` chain, and those for the serious findings of their evaluations and its own.
+  Before going over either limit, stop and tell the user.
 - A planned `bug` task runs before every other planned task, see "Order of work" in [task-list.md](docs/process/task-list.md#order-of-work).
 - The scopes of the roles are conventions, not enforced by the harness.
   After each agent run, the main chat checks `git diff --stat` and `git status` against the scope of the role, and `./scripts/check-task-list.sh` after any change of `task-list.json`.
 - Keep temporary files out of the repository: use the scratchpad directory, and delete what you made for a task when the task is finished.
+
+### Running the task loop
+- When the user asks to run the loop for a category, go task by task, by "The Loop" below, until the category is complete.
+  Then stop and wait for the user.
+- A category is complete when each of its tasks is `done`, `cancelled`, or `failed` and fixed.
+  A `bug` task raised during the loop is part of it, whatever its category.
+- When the loop ends, or stops early, report what was pushed and what is still open.
+
+### Ask first
+- Ask the user before any of these:
+  - editing a protected file: `docs/decisions/`, `.claude/` with its permissions and hooks, `permissions.md`, `init.sh`, and `scripts/check-task-list.sh`
+  - deleting data that is not test data, such as the demo database or a Docker volume
+  - changing a requirement in `docs/task.md` or `docs/product.md`
 
 ### Planning
 - After tasks are planned, the main chat shows the user a table with one row per requirement and the ids of the tasks that cover it.
@@ -85,7 +103,7 @@ Before the project has a `package.json`, the items that need code are skipped, a
 
 ### Docs and scope
 - The docs are the source of truth.
-  If code and docs disagree, stop and ask, or fix the docs in the same change as a decision.
+  If code and docs disagree, stop and ask, or fix a doc other than the requirements in the same change as a decision.
 - Only what `docs/product.md` lists, and what "Что приложить" in `docs/task.md` asks to deliver, is in scope.
 - When behavior is undefined and you choose a reasonable option, record the assumption as a decision in `docs/decisions/` in the same change.
   The `delivery` task collects the assumptions into the README.
@@ -127,7 +145,7 @@ Before the project has a `package.json`, the items that need code are skipped, a
   The commit holds everything of them together: code, tests, docs, summaries and `task-list.json`.
 - After the commit, the main chat pushes the feature branch.
   It never pushes `main`, and never force pushes.
-- Never commit work that is `failed` or `blocked`.
+- Never commit or push work that is `failed` or `blocked`.
 - A `failed` task and the `bug` task that fixes it are committed together, in one commit, only when the fix passes.
   The message names both ids, for example `fix: T07 and T22 retry the operator call on a timeout`.
 - Never discard uncommitted changes, for example with `git checkout -- <file>`, `git restore`, `git reset --hard` or `git stash drop`.
@@ -271,7 +289,7 @@ Stop the loop and ask the user, and set the task `blocked` with the reason:
 
 - after 3 failed rounds in the same chain of `fixes` links, see "Rounds" in [task-list.md](docs/process/task-list.md#rounds)
 - when a check cannot be run
-- before a third new `bug` task in one run
+- before a `bug` task that would go over a limit, see "Work" in the Rules
 
 The states and their rules are in [task-list.md](docs/process/task-list.md).
 
