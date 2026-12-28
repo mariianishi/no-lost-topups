@@ -1,7 +1,7 @@
 import { logger } from "@no-lost-topups/shared/logger";
 import { Hono } from "hono";
 import { Result } from "neverthrow";
-import { testControlsSetting, webhookSettings, type WebhookSettings } from "./config.js";
+import config, { testControlsSetting, webhookSettings, type WebhookSettings } from "./config.js";
 import { createPaymentStore, type Payment } from "./payments.js";
 import {
     createPaymentBody,
@@ -13,10 +13,6 @@ import {
 } from "./schemas.js";
 import { createTestControls } from "./test-controls.js";
 import { createWebhooks, noWebhooks } from "./webhooks.js";
-
-const DEFAULT_PAGE_SIZE = 50;
-/** The setting of a new operator, and after a reset. */
-const DEFAULT_SCENARIO: ScenarioSetting = { scenario: "deliver", delay_seconds: 5 };
 
 export interface AppOptions {
     /** The clock that stamps new payments and signs their webhooks. */
@@ -32,7 +28,7 @@ export function createApp({ now = () => new Date(), webhooks: settings, testCont
     const app = new Hono();
     const payments = createPaymentStore(now);
     const webhooks = settings ? createWebhooks(settings, now) : noWebhooks;
-    let setting = DEFAULT_SCENARIO;
+    let setting: ScenarioSetting = config.defaultScenario;
 
     /** Sends, delays or drops the webhook of a new payment. It never waits for the receiver. */
     function announce(payment: Payment, { scenario, delay_seconds }: ScenarioSetting): void {
@@ -66,7 +62,7 @@ export function createApp({ now = () => new Date(), webhooks: settings, testCont
 
     app.get("/payments", (context) =>
         validate(listPaymentsQuery, context.req.query()).match(
-            ({ reference, since, limit = DEFAULT_PAGE_SIZE, cursor: after = 0 }) =>
+            ({ reference, since, limit = config.defaultPageSize, cursor: after = 0 }) =>
                 context.json(
                     payments.list({
                         limit,
@@ -101,7 +97,7 @@ export function createApp({ now = () => new Date(), webhooks: settings, testCont
 
     app.post("/reset", (context) => {
         webhooks.cancel();
-        setting = DEFAULT_SCENARIO;
+        setting = config.defaultScenario;
         logger.info("operator reset", { count: payments.reset() });
         return context.body(null, 204);
     });

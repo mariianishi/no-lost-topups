@@ -1,6 +1,29 @@
 import { err, ok, type Result } from "neverthrow";
 import { parseDatabaseUrl } from "./db/database-url.js";
 
+/** The settings of the API that are fixed in code. The functions below read the others. */
+const config = {
+    port: 3000,
+    database: {
+        poolSize: 10,
+        // A stuck transaction makes the others fail fast instead of piling up.
+        lockTimeoutMs: 2_000,
+        statementTimeoutMs: 5_000,
+        connectTimeoutSeconds: 5,
+        // For a database URL that names no port.
+        defaultPort: 5432,
+    },
+    operator: {
+        // Where docker-compose.yml publishes the mock operator on the host.
+        defaultUrl: "http://127.0.0.1:3001",
+        callAttempts: 3,
+        callTimeoutMs: 2_000,
+        resetTimeoutMs: 5_000,
+    },
+} as const;
+
+export default config;
+
 export function requireVariable(env: NodeJS.ProcessEnv, name: string): Result<string, Error> {
     const value = env[name];
     return value ? ok(value) : err(new Error(`${name} is not set, see .env.example`));
@@ -29,9 +52,6 @@ export function databaseUrl(env: NodeJS.ProcessEnv): Result<string, Error> {
     );
 }
 
-// Where docker-compose.yml publishes the mock operator on the host.
-const DEFAULT_OPERATOR_URL = "http://127.0.0.1:3001";
-
 export function operatorUrl(env: NodeJS.ProcessEnv): string {
-    return env.OPERATOR_URL || DEFAULT_OPERATOR_URL;
+    return env.OPERATOR_URL || config.operator.defaultUrl;
 }

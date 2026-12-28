@@ -1,10 +1,11 @@
 import { serve } from "@hono/node-server";
 import { logger } from "@no-lost-topups/shared/logger";
 import { createOperator } from "./app.js";
+import config from "./config.js";
 
 createOperator(process.env).match(
     (app) => {
-        serve({ fetch: app.fetch, port: 3001 }, ({ port }) => {
+        serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
             logger.info("operator listening", { port });
         });
     },

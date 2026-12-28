@@ -2,10 +2,8 @@
 import { logger } from "@no-lost-topups/shared/logger";
 import { type } from "arktype";
 import { err, ok, ResultAsync, type Result } from "neverthrow";
+import config from "./config.js";
 import { toError } from "./db/errors.js";
-
-const ATTEMPTS = 3;
-const TIMEOUT_MS = 2_000;
 
 /** What the store reads of the operator's answer. The rest of the payment decides nothing here. */
 const operatorPayment = type({ id: "string >= 1", reference: "string" });
@@ -70,11 +68,11 @@ async function attemptPayment(url: string, order: PaymentOrder, timeoutMs: numbe
 export function createOperatorPayment(
     operatorUrl: string,
     order: PaymentOrder,
-    timeoutMs = TIMEOUT_MS,
+    timeoutMs: number = config.operator.callTimeoutMs,
 ): ResultAsync<string, "operator_unavailable"> {
     const url = `${operatorUrl.replace(/\/$/, "")}/payments`;
     const attempts = async (): Promise<Result<string, "operator_unavailable">> => {
-        for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
+        for (let attempt = 1; attempt <= config.operator.callAttempts; attempt += 1) {
             const result = await attemptPayment(url, order, timeoutMs);
             if (result.isOk()) return ok(result.value);
             logger.warn("operator call failed", { topup_id: order.reference, attempt, ...result.error });

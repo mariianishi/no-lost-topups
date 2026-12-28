@@ -1,28 +1,25 @@
 import { logger } from "@no-lost-topups/shared/logger";
 import { err, ok, ResultAsync, type Result } from "neverthrow";
 import postgres from "postgres";
+import config from "../config.js";
 import { parseDatabaseUrl } from "./database-url.js";
 import { wrapError } from "./errors.js";
-
-export const POOL_SIZE = 10;
-// A stuck transaction makes the others fail fast instead of piling up.
-export const LOCK_TIMEOUT_MS = 2_000;
-export const STATEMENT_TIMEOUT_MS = 5_000;
-const CONNECT_TIMEOUT_SECONDS = 5;
-const DEFAULT_PORT = 5432;
 
 export type Database = postgres.Sql;
 export type Transaction = postgres.TransactionSql;
 
 /** Opens a pool and checks that the server answers. The caller ends the pool. */
-export function openDatabase(url: string, poolSize = POOL_SIZE): ResultAsync<Database, Error> {
+export function openDatabase(url: string, poolSize: number = config.database.poolSize): ResultAsync<Database, Error> {
     return parseDatabaseUrl(url).asyncAndThen(({ server }) => {
         const sql = postgres(url, {
             max: poolSize,
             // Or postgres.js would take PGPORT for a URL that names no port.
-            port: Number(new URL(url).port || DEFAULT_PORT),
-            connect_timeout: CONNECT_TIMEOUT_SECONDS,
-            connection: { lock_timeout: LOCK_TIMEOUT_MS, statement_timeout: STATEMENT_TIMEOUT_MS },
+            port: Number(new URL(url).port || config.database.defaultPort),
+            connect_timeout: config.database.connectTimeoutSeconds,
+            connection: {
+                lock_timeout: config.database.lockTimeoutMs,
+                statement_timeout: config.database.statementTimeoutMs,
+            },
             // The default prints to the console.
             onnotice: (notice) => {
                 logger.debug("database notice", { code: notice.code, notice: notice.message });

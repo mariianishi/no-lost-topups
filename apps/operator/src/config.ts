@@ -1,7 +1,20 @@
-// The settings of the mock operator, read from its environment.
+// The settings of the mock operator: the ones fixed in code, and the ones read from its environment.
 import { type } from "arktype";
 import { err, ok, Result, safeTry } from "neverthrow";
 import { validate } from "./schemas.js";
+
+const config = {
+    port: 3001,
+    defaultPageSize: 50,
+    /** The scenario of a new operator, and after a reset. */
+    defaultScenario: { scenario: "deliver", delay_seconds: 5 },
+    webhook: {
+        defaultTimeoutMs: 5_000,
+        defaultRetryDelaysMs: [2_000, 10_000, 30_000],
+    },
+} as const;
+
+export default config;
 
 export interface WebhookSettings {
     /** Where the store receives webhooks. */
@@ -13,9 +26,6 @@ export interface WebhookSettings {
     /** The wait before each retry, so their number is the number of retries. */
     retryDelaysMs: number[];
 }
-
-const DEFAULT_TIMEOUT_MS = 5_000;
-const DEFAULT_RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
 
 // 2147483647 is the longest delay of a timer in Node, which fires a longer one after 1 ms.
 const timeout = type("string.integer.parse").to("1 <= number.integer <= 2147483647");
@@ -42,7 +52,7 @@ function webhookUrl(env: NodeJS.ProcessEnv): Result<string, Error> {
 // An unset variable and an empty one both mean the default.
 function timeoutMs(env: NodeJS.ProcessEnv): Result<number, Error> {
     const text = env.WEBHOOK_TIMEOUT_MS;
-    if (!text) return ok(DEFAULT_TIMEOUT_MS);
+    if (!text) return ok(config.webhook.defaultTimeoutMs);
     return validate(timeout, text).mapErr(() =>
         invalid("WEBHOOK_TIMEOUT_MS", "a number of milliseconds from 1 to 2147483647"),
     );
@@ -50,7 +60,7 @@ function timeoutMs(env: NodeJS.ProcessEnv): Result<number, Error> {
 
 function retryDelaysMs(env: NodeJS.ProcessEnv): Result<number[], Error> {
     const text = env.WEBHOOK_RETRY_DELAYS_MS;
-    if (!text) return ok(DEFAULT_RETRY_DELAYS_MS);
+    if (!text) return ok([...config.webhook.defaultRetryDelaysMs]);
     return Result.combine(text.split(",").map((part) => validate(delay, part))).mapErr(() =>
         invalid("WEBHOOK_RETRY_DELAYS_MS", "numbers of milliseconds with commas between them"),
     );
