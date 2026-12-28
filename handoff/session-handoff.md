@@ -21,11 +21,11 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 14:47
+2026-12-28 15:11
 
 ## Done
 
-- The `operator` category is complete on `feat/operator`, which is pushed and not merged: T05 is `failed` and fixed by T29, and T06, T07 and T29 are `done`.
+- The `operator` category is complete and merged into `main` by pull request 2: T05 is `failed` and fixed by T29, and T06, T07 and T29 are `done`.
 - T05 and T29: mock operator payments, and `pnpm run db:reset` also resets the operator.
   Commit `2e61355`.
 - T06: signed webhooks with retries.
@@ -39,6 +39,8 @@ The user needs it to say which export file belongs to which agent.
 - On `755fde2` these passed: build, typecheck, lint, format check, 548 tests, 9 end-to-end tests, the task list check, the Markdown length check, the debug-code grep (also run on `e2e/`) and the tracked `.env` check.
   `./init.sh` ended with `Ready`.
 - One `bug` task was added, T29.
+- Pull request 2 was merged by the main chat because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/2
+  The rule that the user merges still holds.
 
 ## In Progress
 
@@ -53,11 +55,9 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. The user merges `feat/operator` into `main`.
-2. Run the loop for `api`, T08 to T11, none of them detailed yet, on `feat/api` created from `main`.
-   It needs the operator work, so it waits for step 1.
-3. Read "From T06" and "From T07" in [minor-findings.md](minor-findings.md) before T08 and T09 are detailed.
-4. Find out why commands on the ask list ran without a prompt in an earlier session, see "Blockers And Decisions".
+1. Run the loop for `api`, T08 to T11, none of them detailed yet, on `feat/api` created from `main`.
+2. Read "From T06" and "From T07" in [minor-findings.md](minor-findings.md) before T08 and T09 are detailed.
+3. Find out why commands on the ask list ran without a prompt in an earlier session, see "Blockers And Decisions".
 
 ## Minor Findings
 
