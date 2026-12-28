@@ -42,8 +42,7 @@ No task is `active` or `in_review`.
 
 The stack of this project was left running with the periodic reconciliation on, and the demo data was reset.
 It adds an empty run every 30 s.
-One temporary folder is left, `/private/tmp/claude-501/s/709146424060/scratchpad/pw/`, the output of a test that the T13 generator ran to see it fail.
-Deleting it needs the user's approval.
+The temporary files of this session are deleted, with the user's approval.
 
 Left outside the repository by an earlier session, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
