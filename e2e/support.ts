@@ -1,5 +1,7 @@
 // What the end-to-end tests share: the addresses of the Compose stack, and calls that more than one
 // of them makes.
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { expect, type APIRequestContext } from "@playwright/test";
 
 export const API = "http://127.0.0.1:3000";
@@ -18,6 +20,14 @@ export async function paymentsOf(request: APIRequestContext, reference: string):
     const response = await request.get(`${OPERATOR}/payments?reference=${reference}`);
     expect(response.status()).toBe(200);
     return ((await response.json()) as { payments: Payment[] }).payments;
+}
+
+/** The rows of a query on the demo database, read as agent_readonly. */
+export async function storeRows(select: string): Promise<unknown[]> {
+    const query = /* sql */ `select coalesce(jsonb_agg(found), '[]') from (${select}) as found`;
+    const { stdout } = await promisify(execFile)("./scripts/db-query.sh", ["store", query]);
+    // The third line, under the name of the column and its underline.
+    return JSON.parse(stdout.split("\n")[2]!) as unknown[];
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

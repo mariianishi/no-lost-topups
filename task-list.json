@@ -301,10 +301,33 @@
     "type": "feature",
     "category": "api",
     "behavior": "Two simultaneous POST /orders for different $80 items on a $100 balance return one paid order debiting the balance and one rejected for insufficient funds, shown by an automated test.",
-    "verification": "",
-    "criteria": {},
-    "state": "planned",
-    "evidence": ""
+    "verification": "Run from the repository root, on branch feat/api. Never read `.env`. Every command is on the allow list in `.claude/settings.json`, except `pnpm run db:reset` in step f of stage 3, which needs the user's approval: the main chat then adds the line to `.claude/hooks/evaluator-approved.txt` and removes it when T10 is finished. No `curl` command here sends data: the end-to-end tests do every write to the stack. The end-to-end tests leave orders, top-ups and ledger entries in the demo database until step f.\n\nStage 1, static checks:\n`pnpm install --frozen-lockfile`, `pnpm run build`, `pnpm run typecheck`, `pnpm run lint` and `pnpm run format:check` each exit 0, and the last four print no warning.\n`./scripts/check-task-list.sh` and `./scripts/check-md-lines.sh` exit 0.\nThe grep line of the Session Exit Checklist in docs/process/session-exit.md prints nothing, and so does `grep -rnE 'console\\.log|debugger|TODO|FIXME' e2e`.\n`git ls-files | grep -E '(^|/)\\.env' | grep -v '\\.env\\.example$'` prints nothing.\n`grep -rniE \"sum\\(|(into|from|join) +ledger_entry\" apps/api/src --include='*.ts' --exclude-dir=__tests__` prints lines of `apps/api/src/db/ledger.ts` only.\n\nStage 2, automated tests:\n`./init.sh` exits 0.\n`pnpm exec vitest run --project database orders --reporter=verbose` exits 0 with 0 failed and 0 skipped tests, and names tests for acceptance items 2 to 5.\n`pnpm test` twice in a row, each exit 0 with 0 failed and 0 skipped tests.\n\nStage 3, end-to-end check with Docker Compose. A hand check in a browser is n/a because the task changes nothing in the UI. Do not run `./init.sh` again between b and e, because it recreates the services and drops their logs.\na) `./init.sh` exits 0 with the `.env` that is there, `docker compose ps` shows the four services healthy, and `curl -i http://localhost:3000/health` returns status 200.\nb) `pnpm run test:e2e` exits 0 with 0 failed, flaky or skipped tests, and runs `orders.spec.ts`. Then `pnpm exec playwright test orders --repeat-each=3` exits 0 with 0 failed or flaky tests.\nc) The tests leave the shared operator clean: `curl -i http://localhost:3001/scenario` returns `{\"scenario\":\"deliver\",\"delay_seconds\":5}`, and `curl -i http://localhost:3001/payments` returns `{\"payments\":[],\"next_cursor\":null}`.\nd) Money on the demo database. `./scripts/db-query.sh store \"select count(*) from \\\"order\\\" o where o.status = 'paid' and not exists (select 1 from ledger_entry l where l.order_id = o.id)\"` shows 0. `./scripts/db-query.sh store \"select count(*) from (select sum(amount_cents) over (partition by buyer_id order by id) as balance from ledger_entry) as running where balance < 0\"` shows 0. `./scripts/db-query.sh store \"select count(*) from ledger_entry where kind = 'order_payment'\"` and `./scripts/db-query.sh store \"select count(*) from \\\"order\\\" where status = 'rejected'\"` each show 1 or more.\ne) `docker compose logs api | grep -c 'order paid'` and `docker compose logs api | grep -c 'order rejected'` each print 1 or more. `docker compose logs api | grep -c 'local-only-app-password'` prints 0, and its exit code 1 is expected.\nf) After all the steps above, run `pnpm run db:reset` exactly once. It exits 0, and `./scripts/db-query.sh store \"select (select count(*) from \\\"order\\\") as orders, (select count(*) from topup) as topups, (select count(*) from ledger_entry) as ledger\"` then shows 0, 0 and 0.",
+    "criteria": {
+      "acceptance": [
+        "End-to-end test `e2e/orders.spec.ts`: the balance is made exactly 10000 (buy `headphones` while it is 8000 or more, then top up the difference), then `headphones` and `keyboard` are ordered at once with new keys. Both get 201 `{id, catalog_item_id, amount_cents: 8000, status, created_at}`, one `paid` and one `rejected`; only the paid one has a ledger entry, of -8000; the balance is 2000.",
+        "Integration test in `apps/api/src/orders/__tests__/orders.db.test.ts`, balance 10000: another connection holds the buyer row `FOR UPDATE` until both requests, `headphones` and `keyboard`, wait on a lock. After release one is `paid` and one `rejected`, with two order rows, one -8000 entry and balance 2000. The generator reports that it fails with the buyer lock removed from the code.",
+        "Integration test: two requests with one key and item, held and released the same way, give one 201 and one 200 with the same body, one row and one debit; that key with `keyboard` instead of `headphones` gets 409 `{\"error\":\"idempotency_key_conflict\"}` and changes nothing; the key of a rejected order, repeated after a credit, gets 200 `rejected` with no debit.",
+        "Integration test, balance 10000: with INSERT on `ledger_entry` revoked, and again with the buyer row held past the 2 s lock timeout, `POST /orders` gets 500 `{\"error\":\"internal_error\"}`, leaves no order row and the balance at 10000; after that the same key gets 201 `paid`.",
+        "Integration test: a balance of 8000 pays `headphones` and ends at 0; 7999 gets `rejected` with no entry; `phone-case` costs 3000. A body that is not JSON, `catalog_item_id` missing or `laptop`, `idempotency_key` missing, empty or 201 characters, and an extra field `amount_cents` each get 400 `{\"error\":\"invalid_request\"}` and add no order."
+      ],
+      "scope": [
+        "In, for the generator: `apps/api/src/orders/` with `POST /orders` and its tests, `apps/api/src/db/orders.ts`, `apps/api/src/app.ts`, and moving the idempotency key schema out of `topups/create-topup.ts` so that both endpoints use one.",
+        "In, for the generator: `e2e/orders.spec.ts`, and `e2e/support.ts` and `e2e/webhooks.spec.ts` only to share the helper that queries the demo database.",
+        "In, for the main chat and not the generator: `docs/process/run-and-verify.md`, flow 4 in `docs/architecture.md` (150 lines at most), `docs/summaries/T10.md`, and with the user's approval `docs/decisions/api.md` for the choices on this endpoint.",
+        "Out: `GET /history` and any endpoint that returns the balance (T11), the web app and CORS (T30), reconciliation (T12), cross-part race checks (T17) and load (T19, T20).",
+        "Out: `ledger.ts`, migrations, grants, seed data, any other change of top-ups or webhooks, `apps/operator`, `packages/shared`, new packages, `init.sh`, `scripts/`, `.claude/`, `permissions.md`, `handoff/`, `task-list.json`, rate limits, authentication, and the minor findings in the handoff."
+      ],
+      "rubric": [
+        "One transaction locks the buyer row, looks up the key, reads the balance with `getBalance`, inserts the order and, if paid, calls `appendLedgerEntry`. It holds database statements only, and any failure rolls all of it back. `ledger.ts` stays the only place that sums or writes ledger rows.",
+        "The key is looked up under the buyer lock, so a concurrent repeat does not end on the unique constraint. The price comes from `catalog_item` and the buyer from the server, never from the request, and money is integer cents.",
+        "The code follows docs/decisions/stack-and-tooling.md: an `orders/` folder whose `index.ts` `app.ts` registers, `/* sql */` before each SQL template, types at the bottom, one ArkType schema for the body, and neverthrow `Result` for what can fail.",
+        "Logs use the shared logger: `order paid`, `order rejected`, `order repeated` and `order request failed`, with `order_id` where there is one and `duration_ms`, and never a whole request or a database URL.",
+        "Database tests write to `store_test` only and the app under test connects as `store_app`. New tests were seen to fail first, no existing assertion is weakened, and there is no `any`, suppression comment, skipped test or new package."
+      ]
+    },
+    "depends_on": ["T01", "T02", "T03", "T04", "T07", "T08", "T09", "T26", "T28"],
+    "state": "done",
+    "evidence": "Evaluator: PASS. Stage 1: `pnpm install --frozen-lockfile`, `build`, `typecheck`, `lint`, `format:check`, `check-task-list.sh` (31 entries) and `check-md-lines.sh` (48 files) exit 0; debug and tracked `.env` greps empty; ledger SQL only in db/ledger.ts. Stage 2: `./init.sh` ready; `orders` database tests 18 passed; `pnpm test` 723 passed twice, none skipped. Stage 3: a) four services healthy, health 200; b) `pnpm run test:e2e` 13 passed, `playwright test orders --repeat-each=3` 3 passed; c) scenario `deliver`/5, no payments; d) 0 paid orders without an entry, 0 negative running balances; e) `order paid` 5, `order rejected` 4, app password 0; f) `pnpm run db:reset` once, then 0 orders, top-ups and entries. Browser hand check n/a, nothing in the UI changed. The new database tests were seen to fail first, and the two concurrency tests without the buyer lock, from the generator report and not rerun. `e2e/orders.spec.ts` was written after the code and not seen failing."
   },
   {
     "id": "T11",
@@ -343,8 +366,8 @@
     "behavior": "On the page, a person enters $50 and clicks Add money; the button reads Adding..., a double click makes one top-up, and the header balance rises when it confirms.",
     "verification": "",
     "criteria": {},
-    "state": "planned",
-    "evidence": ""
+    "state": "cancelled",
+    "evidence": "The user approved a new task order on 2026-12-28: replaced by T30, which merges T14 and T15."
   },
   {
     "id": "T15",
@@ -353,8 +376,8 @@
     "behavior": "With a $100 balance, a person selects Headphones and clicks Pay; it reads Paying..., then shows paid, and History lists the order newest first with -$80.00.",
     "verification": "",
     "criteria": {},
-    "state": "planned",
-    "evidence": ""
+    "state": "cancelled",
+    "evidence": "The user approved a new task order on 2026-12-28: replaced by T30, which merges T14 and T15."
   },
   {
     "id": "T16",
@@ -363,8 +386,8 @@
     "behavior": "With Webhook dropped chosen in the Mock operator panel, a person adds money, clicks Run reconciliation, and sees the run name the recovered top-up and History mark it Recovered.",
     "verification": "",
     "criteria": {},
-    "state": "planned",
-    "evidence": ""
+    "state": "cancelled",
+    "evidence": "The user approved a new task order on 2026-12-28: replaced by T31, which can follow T30."
   },
   {
     "id": "T17",
@@ -652,5 +675,25 @@
     "fixes": "T05",
     "state": "done",
     "evidence": "Evaluator: PASS, T29 and the three stages of T05. Stage 1: `pnpm install --frozen-lockfile`, `build`, `typecheck`, `lint`, `format:check`, `check-task-list.sh` (29 entries) and `check-md-lines.sh` (40 files) exit 0, the debug and `.env` greps print nothing. Stage 2: `./init.sh` Ready, operator unit tests 49 passed, `commands.db.test.ts` 14 passed with `db:reset fails when no operator listens, with the rows reset`, `pnpm test` 444 passed twice. Stage 3: a) four services healthy, `/health` and `/payments` 200; b) `pnpm run test:e2e` 2 passed, `--repeat-each=5` 10 passed; c) unknown id 404, `operator reset` count 6; d) `pnpm test`, count still 6; e) 0 top-ups, 0 ledger entries; f) `pnpm run db:reset` exit 0, count 7; g) operator stopped, `db:reset` exit 1, `The database was reset, but the operator was not reset`, `ECONNREFUSED 127.0.0.1:3001`, seed rows only. Browser hand check n/a, nothing in the UI changed. Seen to fail, from the generator's report and not rerun: the new assertion on port 1 showed `bad port`, and the test failed when a refused connection was counted as done."
+  },
+  {
+    "id": "T30",
+    "type": "feature",
+    "category": "web",
+    "behavior": "On the page, a person adds money, selects an item, clicks Pay, and sees each result, the new balance, and both operations in History.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
+  },
+  {
+    "id": "T31",
+    "type": "feature",
+    "category": "web",
+    "behavior": "With Webhook dropped chosen in the Mock operator panel, a person adds money, reconciles by button or periodic switch, and sees the run name it and History mark it Recovered.",
+    "verification": "",
+    "criteria": {},
+    "state": "planned",
+    "evidence": ""
   }
 ]

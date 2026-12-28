@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API answers a health check, `POST /topups` and `POST /webhooks`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
+The API answers a health check, `POST /topups`, `POST /webhooks` and `POST /orders`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -48,7 +48,7 @@ End-to-end check, in a real browser against the running stack, in this order:
    It removes the mock operator's payments, resets its scenario, reads `docker compose logs`, and waits for webhook delays and retries, for over a minute.
    It stops and starts the `api` service, and if the run is killed meanwhile, `./init.sh` starts it again.
    It signs webhooks with the placeholder secret of `.env.example`, so the stack must use that one.
-   It leaves top-ups, ledger entries and webhook events in the demo database `store`, which `pnpm run db:reset` removes.
+   It leaves top-ups, orders, ledger entries and webhook events in the demo database `store`, which `pnpm run db:reset` removes, and it spends the demo balance.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
@@ -59,6 +59,9 @@ Store API, by hand:
 - `POST /webhooks` takes only events signed with `WEBHOOK_SECRET`.
   The operator sends one for each new payment, and the top-up turns `confirmed` within a second under `deliver`.
   `docker compose logs api` shows `webhook received` and `webhook processed`.
+- `curl -H 'content-type: application/json' -d '{"catalog_item_id":"phone-case","idempotency_key":"demo-order-1"}' http://localhost:3000/orders` pays $30 from the balance, or saves a `rejected` order when the balance is lower, and writes to `store`.
+  It answers 201, and the same command again returns that order with status 200.
+  The other items are `headphones` and `keyboard`.
 
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.

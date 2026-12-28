@@ -15,7 +15,7 @@ Flows:
    A failed processing step is retried with backoff and stops after 5 attempts, and an unreadable event is not retried, see decisions/data-integrity.md.
 3. Reconciliation path: button or periodic job -> shared function -> operator query endpoint -> confirms, upgrades, or flags top-ups per the case table, and marks recovered credits.
    The job runs every 30 seconds by default inside the API process, one run at a time through an advisory lock, and has an on/off switch in the UI.
-4. Order payment: UI sends an idempotency key -> Store API -> one transaction: find the key, lock the buyer row, check funds, then insert the order as paid together with a debit entry (a negative ledger entry), or as rejected with no debit entry.
+4. Order payment: UI sends an idempotency key -> Store API -> one transaction: lock the buyer row, find the key, check funds, then insert the order as paid together with a debit entry (a negative ledger entry), or as rejected with no debit entry.
 
 ## Web app behavior
 - The Pay attempt (key and item) is saved in localStorage before sending, kept on a network error, dropped on a definitive answer, and re-sent after a reload.

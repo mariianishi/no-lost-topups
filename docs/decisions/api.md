@@ -88,3 +88,18 @@ Decision: the API does not start without `WEBHOOK_SECRET`.
 Compose gives the `api` service the same local placeholder as the `operator` service.
 Why: without the secret no webhook can be checked, and the stack must start with an existing `.env`.
 Rejected: starting and answering every webhook with 401.
+
+## 2026-12-28 Ordering an item
+Decision: `POST /orders` takes `{catalog_item_id, idempotency_key}`, and no other field.
+- The key follows the rules of the `POST /topups` key.
+- The answer is `{id, catalog_item_id, amount_cents, status, created_at}`, with no balance and no reason, because `rejected` only means that the balance was too low.
+- A new order gets 201, whether it is `paid` or `rejected`, and a repeat of the key gets 200 with the saved order.
+- A repeat of the key of a rejected order stays `rejected`, even when the balance covers it by then.
+- A body that is not valid, or an unknown item, gets 400 `{"error":"invalid_request"}`.
+- The same key with another item gets 409 `{"error":"idempotency_key_conflict"}`.
+  The key is looked up before the item, so this holds for an unknown item too.
+- A database error or a lock timeout gets 500 `{"error":"internal_error"}`, and nothing is written.
+- The buyer row is locked `for no key update`, so the payments of a buyer run one after another, and top-ups and webhook credits, which only refer to the row, do not wait behind them.
+
+Why: the history serves the balance, and the answers follow those of `POST /topups`.
+Rejected: a separate `unknown_item` error, which the one-page shop cannot cause.

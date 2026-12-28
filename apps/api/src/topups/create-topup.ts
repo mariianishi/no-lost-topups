@@ -7,13 +7,8 @@ import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import type { Database } from "../db/connection.js";
 import { DEMO_BUYER_ID } from "../db/seed.js";
 import { addOrFindTopup, setOperatorOperationId, type Topup } from "../db/topups.js";
+import { idempotencyKey } from "../idempotency-key.js";
 import { createOperatorPayment } from "../operator-payments.js";
-
-// Postgres stores no NUL, and writes every unpaired surrogate as the same character, which would
-// make one key out of different ones.
-const idempotencyKey = type("1 <= string <= 200").narrow(
-    (key, context) => (key.isWellFormed() && !key.includes("\0")) || context.mustBe("plain text"),
-);
 
 const createTopupBody = type({
     // A field that the store does not read, such as a currency, is refused and not ignored.

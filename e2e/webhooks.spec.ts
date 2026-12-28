@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
-import { promisify } from "node:util";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, OPERATOR, paymentsOf, resetOperator, setScenario, type Topup } from "./support.js";
+import { API, OPERATOR, paymentsOf, resetOperator, setScenario, storeRows, type Topup } from "./support.js";
 
 // The store API, the operator and the database of the Compose stack. The top-ups and their credits
 // stay in the demo database.
@@ -21,14 +19,6 @@ test.beforeEach(async ({ request }) => {
 test.afterEach(async ({ request }) => {
     await resetOperator(request);
 });
-
-/** The rows of a query on the demo database, read as agent_readonly. */
-async function storeRows(select: string): Promise<unknown[]> {
-    const query = /* sql */ `select coalesce(jsonb_agg(found), '[]') from (${select}) as found`;
-    const { stdout } = await promisify(execFile)("./scripts/db-query.sh", ["store", query]);
-    // The third line, under the name of the column and its underline.
-    return JSON.parse(stdout.split("\n")[2]!) as unknown[];
-}
 
 const ledgerOf = (topupId: string) =>
     storeRows(/* sql */ `select amount_cents, source from ledger_entry where topup_id = '${topupId}'`);
