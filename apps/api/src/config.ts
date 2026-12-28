@@ -23,6 +23,18 @@ const config = {
         /** How many due events one sweep reads. */
         sweepBatchSize: 100,
     },
+    reconciliation: {
+        /** How long after its creation a failed top-up can still be upgraded. */
+        failedRecheckMs: 24 * 60 * 60 * 1000,
+        /** How many top-ups one read of a run takes. */
+        topupBatchSize: 100,
+        /** How many payments a run asks the operator for at a time, the most that it gives. */
+        operatorPageSize: 100,
+        /** How many runs one page of the list holds. */
+        pageSize: 20,
+        /** How long the periodic job waits after a run, unless the environment says otherwise. */
+        defaultIntervalMs: 30_000,
+    },
     database: {
         poolSize: 10,
         // A stuck transaction makes the others fail fast instead of piling up.
@@ -109,6 +121,12 @@ function retryDelaysMs(env: NodeJS.ProcessEnv): Result<number[], Error> {
             : ok(value);
     });
     return Result.combine(parts);
+}
+
+/** How long the periodic reconciliation waits after one run before the next. */
+export function reconciliationIntervalMs(env: NodeJS.ProcessEnv): Result<number, Error> {
+    const { defaultIntervalMs } = config.reconciliation;
+    return positiveNumber(env, "RECONCILIATION_INTERVAL_MS", defaultIntervalMs, "milliseconds");
 }
 
 /** How the store checks the signature of a webhook, and processes the saved events. */

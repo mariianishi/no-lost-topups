@@ -21,23 +21,19 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-28 19:25
+2026-12-28 20:42
 
 ## Done
 
-- The `api` category is complete and merged into `main` by pull request 3: T08, T09, T10 and T11 are `done`.
+- The `api` category is merged into `main` by pull request 3: T08 to T11 are `done`.
   The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/3
   The rule that the user merges still holds.
-- T08 creates top-ups, `5a20af5`.
-  T09 receives signed webhooks and credits once, `81619aa`.
-  T10 pays orders from the balance, `bde8227`.
-  T11 answers the history, `65f2389`.
-- The category summary is `docs/summaries/api.md`, `dd5f8d8`.
-- Chores the user asked for, between T08 and T09: tests moved to `__tests__`, a new Prettier config, `test-support/`, one config object per app, types at the bottom, `/* sql */` comments, one folder per endpoint topic, and shared payment field schemas.
-  The conventions are in `docs/decisions/stack-and-tooling.md`.
-- The remaining tasks were reordered for the deadline, see "Deadline order" in `docs/process/task-list.md`.
-  T14, T15 and T16 are `cancelled`, replaced by T30 and T31.
-- On `dd5f8d8` these passed: build, typecheck, lint, format check, 736 tests, 14 end-to-end tests, the task list check, the Markdown length check, the debug-code grep and the tracked `.env` check.
+- The `reconciliation` category is complete and merged into `main` by pull request 4: T12 and T13 are `done`.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/4
+  T12 is the run by request, `7fb2cca`.
+  T13 is the periodic job and its switch, `313212e`.
+- The category summary is `docs/summaries/reconciliation.md`, `fb8d5a6`.
+- On `fb8d5a6` these passed: build, typecheck, lint, format check, 783 tests, 16 end-to-end tests, the task list check, the Markdown length check, the debug-code grep and the tracked `.env` check.
   `./init.sh` ended with `Ready`.
 - No `bug` task was added.
 
@@ -45,7 +41,8 @@ The user needs it to say which export file belongs to which agent.
 
 No task is `active` or `in_review`.
 
-The stack of this project was left running, and the demo data is reset.
+The stack of this project was left running with the periodic reconciliation on, and the demo data was reset.
+It adds an empty run every 30 s.
 The temporary files of this session are deleted, with the user's approval.
 
 Left outside the repository by an earlier session, for the user to delete, and not checked again:
@@ -54,12 +51,10 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. Run the loop for `reconciliation`, T12 then T13, on `feat/reconciliation` created from `main`, when the user asks.
-2. Read "From T05 and T29", "From T07" and "From T08" in [minor-findings.md](minor-findings.md) before T12 is detailed.
-   T12 has to add the reconciliation test for a top-up left `pending` by a 503.
-3. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
+1. Run the loop for `web`, T30 then T31, on `feat/web` created from `main`, when the user asks.
+2. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
    The main chat suggested a small `GET /catalog` in T30.
-4. Read the planner's note below before T30 and T31 are detailed.
+3. Read the planner's note below and "From T08" and "From T13" in [minor-findings.md](minor-findings.md) before T30 and T31 are detailed.
 
 The behaviors of T30 and T31 are short, and `docs/product.md` still requires what they no longer name: the $50 example, "Adding...", one top-up on a double click, the header balance, "Paying..." and newest first.
 The planner judged T30 large for one round.
@@ -79,14 +74,16 @@ No blockers.
 No deadline date is written in the docs.
 
 Decided by the user in this session:
-- The API choices of T08 to T11 are recorded in `docs/decisions/api.md`.
+- The API choices of T08 to T11 are recorded in `docs/decisions/api.md`, and the reconciliation choices of T12 and T13 in `docs/decisions/operator-and-reconciliation.md`.
 - The deadline order, and one active task.
-- After end-to-end runs, `pnpm run db:reset` was approved for the `api` loop only, with an exception to the test database rule.
+- Guardrail 1 in `docs/architecture.md` now forbids operator calls under a row or transaction lock, so the advisory lock of a run is allowed.
+- For the `api` and `reconciliation` loops only: `pnpm run db:reset` after end-to-end runs, and pushing the branch after each passed task.
   `evaluator-approved.txt` is back to its header.
 - `git mv` is fine for moving files.
 
 To know:
-- Agents ran commands outside the allow list without asking: a T08 generator used `sleep` and `echo`, a T09 generator used `sed`, `awk`, `cut`, `printf` and `cat >>`, and the main chat used `git mv` and `sed` in the test folder move.
-- `appendLedgerEntry` needs the caller to roll back on an error, which matters for T12.
+- Agents ran commands outside the allow list without asking: a T08 generator used `sleep` and `echo`, a T09 generator used `sed`, `awk`, `cut`, `printf` and `cat >>`, and the main chat used `git mv` and `sed`, the latter also once on `run-and-verify.md` in T12.
+  The T13 evaluator sent the output of `./init.sh` to `/dev/null`, though it was asked not to redirect.
+- `appendLedgerEntry` needs the caller to roll back on an error.
 
 Still valid from earlier sessions: see [standing-decisions.md](standing-decisions.md).

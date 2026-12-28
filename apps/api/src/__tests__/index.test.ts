@@ -28,6 +28,7 @@ const WEBHOOK_ENV = {
     WEBHOOK_PROCESS_MAX_ATTEMPTS: "",
     WEBHOOK_PROCESS_RETRY_DELAYS_MS: "",
     WEBHOOK_SWEEP_INTERVAL_MS: "",
+    RECONCILIATION_INTERVAL_MS: "",
 };
 
 test.each<[string, Record<string, string>, string]>([
@@ -36,6 +37,16 @@ test.each<[string, Record<string, string>, string]>([
         "with a bad webhook setting",
         { WEBHOOK_SWEEP_INTERVAL_MS: "soon" },
         "WEBHOOK_SWEEP_INTERVAL_MS must be a number of milliseconds from 1 to 2147483647",
+    ],
+    [
+        "with a RECONCILIATION_INTERVAL_MS of 0",
+        { RECONCILIATION_INTERVAL_MS: "0" },
+        "RECONCILIATION_INTERVAL_MS must be a number of milliseconds from 1 to 2147483647",
+    ],
+    [
+        "with a RECONCILIATION_INTERVAL_MS of soon",
+        { RECONCILIATION_INTERVAL_MS: "soon" },
+        "RECONCILIATION_INTERVAL_MS must be a number of milliseconds from 1 to 2147483647",
     ],
 ])("%s the api logs why, serves nothing and exits non-zero", async (_name, env, reason) => {
     const { serve, error } = await start({

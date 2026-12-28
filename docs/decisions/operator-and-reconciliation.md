@@ -101,3 +101,43 @@ The reconciliation section lists what each run recovered.
 Why: the task requires showing which operations were restored.
 The top-up status stays the outcome, and the source says how we learned it.
 Rejected: a reconciled status (mixes outcome with how we learned it, and breaks for a reconciled failure), a log of every webhook with its outcome (more than the task needs).
+
+## 2026-12-28 A reconciliation run
+Decision:
+- `POST /reconciliation/runs` takes no body, finishes the run before it answers, and answers 201 with `{id, trigger, started_at, finished_at, recovered_count, recovered: [{topup_id, amount_cents}]}`.
+- `GET /reconciliation/runs` answers `{runs, next_cursor}` with runs of that shape, newest first, 20 per page, and a bad cursor gets 400 `{"error":"invalid_request"}`.
+- A second run during a run gets 409 `{"error":"reconciliation_in_progress"}`, and no run is recorded.
+- When the operator fails partway, the run stops and answers 503 `{"error":"operator_unavailable"}`, and a database failure gets 500 `{"error":"internal_error"}`.
+  Credits already committed stay and are counted, and `finished_at` stays null to mark the run unsuccessful.
+  So "nothing changes" for an unreachable operator means that nothing more changes.
+- A run checks all `pending` top-ups of any age and the `failed` ones created in the last 24 hours, looking each up by its reference, oldest first.
+- It then lists the operator payments since the start of the last successful run, or all without one, and logs those with no top-up of ours.
+- Lookups use the retry policy of payment creation, 3 attempts of 2 s.
+- A top-up whose payment is still being created can be marked `not_found`, and a later run credits it.
+- The advisory lock of a run is held during the operator calls, but no transaction or row lock is.
+- A payment that the store cannot read, such as one with an unknown status, is logged as `unreadable_payment` and skipped, and the run continues, so one bad payment cannot block every run.
+- A lookup answer that is not a payment list, or that names another reference, stops the run with 503.
+- A run does not check `confirmed` top-ups, so it logs nothing when the operator disagrees with one, and only a webhook does.
+
+Why: the page shows the result of the button at once, and a correct credit is never undone because a later lookup failed.
+Rejected: a status column for runs (needs a migration), and a grace period for new top-ups.
+Known limitation: the list of runs cannot tell a running run from a failed one, as both have no `finished_at`.
+
+## 2026-12-28 The periodic job and its switch
+Decision:
+- `GET` and `PUT /reconciliation/schedule` answer 200 with `{enabled, interval_ms}`.
+- `PUT` takes `{"enabled": boolean}`, and anything else gets 400 `{"error":"invalid_request"}` with no change.
+- The first run comes one interval after the start or after switching on, and switching on while on does not postpone it.
+- Switching off cancels the next run, and a running one finishes without `PUT` waiting for it.
+- The next run comes one interval after the previous one ends.
+- A tick during another run is skipped and logged, and a failed run is tried again at the next tick.
+- The interval is `RECONCILIATION_INTERVAL_MS`, default 30000, and a bad value stops the API from starting.
+- There is no handling on shutdown, so a cut-off run keeps no `finished_at`.
+- The start of the job and each change of the switch are logged.
+- Every periodic run is recorded, also one that recovers nothing.
+- End-to-end tests switch the job off while they run, and on again after.
+
+Why: the job stays one timer in the API process, and tests decide when a run happens.
+Known limitations:
+- The 20 newest runs can all be empty after 10 minutes.
+- A killed end-to-end run leaves the job off until the API restarts.

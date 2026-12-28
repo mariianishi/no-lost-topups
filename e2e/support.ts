@@ -12,6 +12,14 @@ export async function setScenario(request: APIRequestContext, scenario: "deliver
     expect((await request.put(`${OPERATOR}/scenario`, { data: { scenario } })).status()).toBe(200);
 }
 
+/**
+ * Switches the periodic reconciliation of the store. It is off while the end-to-end tests run, so no
+ * run changes what a test made, see global-setup.ts.
+ */
+export async function setSchedule(request: APIRequestContext, enabled: boolean): Promise<void> {
+    expect((await request.put(`${API}/reconciliation/schedule`, { data: { enabled } })).status()).toBe(200);
+}
+
 /** Cancels what is still waiting to be sent, removes the payments, and restores deliver. */
 export async function resetOperator(request: APIRequestContext): Promise<void> {
     expect((await request.post(`${OPERATOR}/reset`)).status()).toBe(204);
@@ -21,6 +29,19 @@ export async function paymentsOf(request: APIRequestContext, reference: string):
     const response = await request.get(`${OPERATOR}/payments?reference=${reference}`);
     expect(response.status()).toBe(200);
     return ((await response.json()) as { payments: Payment[] }).payments;
+}
+
+/** A new top-up of 5000 cents, on a request whose base URL is the store API, with what was sent. */
+export async function createTopup(request: APIRequestContext): Promise<{ data: TopupRequest; topup: Topup }> {
+    const data = { amount_cents: 5000, idempotency_key: randomUUID() };
+    const response = await request.post("/topups", { data });
+    expect(response.status()).toBe(201);
+    return { data, topup: (await response.json()) as Topup };
+}
+
+/** The processing state of the saved webhook event, if the store has saved it. */
+export function eventsOf(eventId: string): Promise<unknown[]> {
+    return storeRows(/* sql */ `select processing_state from webhook_event where event_id = '${eventId}'`);
 }
 
 /** The balance of the demo buyer, as their ledger entries sum up in the demo database. */
@@ -61,6 +82,11 @@ export interface Payment {
     id: string;
     reference: string;
     amount_cents: number;
+}
+
+export interface TopupRequest {
+    amount_cents: number;
+    idempotency_key: string;
 }
 
 export interface Topup {

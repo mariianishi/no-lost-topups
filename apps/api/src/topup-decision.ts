@@ -7,23 +7,39 @@ import type { Topup } from "./db/topups.js";
 
 /**
  * Decides what the payment does to the top-up with its reference. A payment that is recorded on
- * another top-up says nothing about this one.
+ * another top-up says nothing about this one. Without a payment the operator has no record of the
+ * top-up, which only reconciliation can find out.
  */
 export function decideTopup(
     origin: Origin,
     topup: KnownTopup | undefined,
-    payment: PaymentFacts,
+    payment: PaymentFacts | undefined,
     recordedElsewhere: boolean,
+    now: Date,
 ): Decision {
     if (!topup) return { notCredited: "no_topup" };
     const recorded = topup.operator_operation_id;
-    if (recordedElsewhere || (recorded !== null && recorded !== payment.id)) return { notCredited: "other_payment" };
+    if (payment && (recordedElsewhere || (recorded !== null && recorded !== payment.id))) {
+        return { notCredited: "other_payment" };
+    }
     // A confirmed top-up never changes.
     if (topup.status === "confirmed") return { notCredited: "topup_confirmed" };
-    // Only reconciliation may upgrade a failed one, and it does not do that yet.
-    if (topup.status === "failed") return { notCredited: "topup_failed" };
+    if (topup.status === "pending") return decideUnconfirmed(origin, topup, payment);
 
-    const recordOperationId = recorded === null;
+    // Only reconciliation may upgrade a failed one, and only while it is new.
+    const age = now.getTime() - topup.created_at.getTime();
+    if (origin.source !== "reconciliation" || age > config.reconciliation.failedRecheckMs) {
+        return { notCredited: "topup_failed" };
+    }
+    const decision = decideUnconfirmed(origin, topup, payment);
+    // It changes only when it is credited.
+    return decision.credit ? decision : { notCredited: decision.notCredited! };
+}
+
+/** What the payment does to a top-up that can still be credited. */
+function decideUnconfirmed(origin: Origin, topup: KnownTopup, payment: PaymentFacts | undefined): Decision {
+    if (!payment) return { update: { status: "pending", status_reason: "not_found" }, notCredited: "not_found" };
+    const recordOperationId = topup.operator_operation_id === null;
     const stays = (reason: "amount_mismatch" | "currency_mismatch"): Decision => ({
         update: { status: "pending", status_reason: reason },
         notCredited: reason,
@@ -51,7 +67,7 @@ export function decideTopup(
 /** How the store learned of the payment, as the ledger entry of a credit names it. */
 export type Origin = { source: "webhook" } | { source: "reconciliation"; reconciliationRunId: string };
 
-export type KnownTopup = Pick<Topup, "status" | "amount_cents" | "operator_operation_id">;
+export type KnownTopup = Pick<Topup, "status" | "amount_cents" | "operator_operation_id" | "created_at">;
 
 export interface PaymentFacts {
     /** The id that the operator gave the payment. */
@@ -72,6 +88,7 @@ export interface Decision {
         | "other_payment"
         | "topup_confirmed"
         | "topup_failed"
+        | "not_found"
         | "processing"
         | "operator_declined"
         | "amount_mismatch"

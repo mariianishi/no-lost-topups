@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { databaseUrl, operatorUrl, webhookSettings } from "../config.js";
+import { databaseUrl, operatorUrl, reconciliationIntervalMs, webhookSettings } from "../config.js";
 
 const URL_ON_THE_HOST = "postgres://store_app:test-only%40pass@127.0.0.1:5434/store";
 
@@ -128,4 +128,20 @@ test.each([
     const settings = webhookSettings({ WEBHOOK_SECRET: "test-only-webhook-secret", [name]: value });
 
     expect(settings._unsafeUnwrapErr().message).toBe(`${name} must be ${EXPECTED[name]}`);
+});
+
+test.each<[string, NodeJS.ProcessEnv, number]>([
+    ["an unset", {}, 30_000],
+    ["an empty", { RECONCILIATION_INTERVAL_MS: "" }, 30_000],
+    ["a set", { RECONCILIATION_INTERVAL_MS: "500" }, 500],
+])("%s RECONCILIATION_INTERVAL_MS gives the interval", (_name, env, interval) => {
+    expect(reconciliationIntervalMs(env)._unsafeUnwrap()).toBe(interval);
+});
+
+test.each(["0", "soon", "2147483648"])("a RECONCILIATION_INTERVAL_MS of %s is an error", (value) => {
+    const interval = reconciliationIntervalMs({ RECONCILIATION_INTERVAL_MS: value });
+
+    expect(interval._unsafeUnwrapErr().message).toBe(
+        "RECONCILIATION_INTERVAL_MS must be a number of milliseconds from 1 to 2147483647",
+    );
 });

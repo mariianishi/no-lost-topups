@@ -31,6 +31,12 @@ The `api` session:
 - T11, generator: `a24e28c1eefda2d90`
 - T11, evaluator: `a906d6c72640c86d2`
 
+- T12 and T13, one planner (detail mode): `acca9311b34a0a2b2`
+- T12, generator: `ac62b47eb80c3a4a1`
+- T12, evaluator: `a8e2d631c69c48397`
+- T13, generator: `aec40c001d2bc74b9`
+- T13, evaluator: `aacf6f5882118ea97`
+
 Any agent runs for the chores of that session are not recorded here.
 
 From earlier sessions:
