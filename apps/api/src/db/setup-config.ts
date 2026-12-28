@@ -5,6 +5,7 @@ import { APP_ROLE, OWNER_ROLE, READONLY_ROLE, type RolePasswords } from './roles
 
 export interface DatabaseSettings {
   database: string;
+  server: string;
   ownerUrl: string;
   appUrl: string;
   ownerPassword: string;
@@ -34,6 +35,16 @@ function readLogin(
   );
 }
 
+// Compared as written, so "localhost" and "127.0.0.1" count as two servers.
+function sameServer(
+  [variable, server]: [string, string],
+  [otherVariable, other]: [string, string],
+): Result<void, Error> {
+  return server === other
+    ? ok()
+    : err(new Error(`${variable} and ${otherVariable} must name the same server`));
+}
+
 /** The two URLs of one database: the one of the owner and the one of the app. */
 export function readDatabaseSettings(
   env: NodeJS.ProcessEnv,
@@ -47,8 +58,10 @@ export function readDatabaseSettings(
     if (owner.database !== app.database) {
       return err(new Error(`${ownerVariable} and ${appVariable} must name the same database`));
     }
+    yield* sameServer([ownerVariable, owner.server], [appVariable, app.server]);
     return ok({
       database: app.database,
+      server: app.server,
       ownerUrl: owner.url,
       appUrl: app.url,
       ownerPassword: owner.password,
@@ -78,9 +91,16 @@ export function readSetupConfig(env: NodeJS.ProcessEnv): Result<SetupConfig, Err
     }
 
     const superuserUrl = yield* requireVariable(env, 'DATABASE_SUPERUSER_URL');
-    yield* parseDatabaseUrl(superuserUrl).mapErr(
+    const superuser = yield* parseDatabaseUrl(superuserUrl).mapErr(
       (error) => new Error(`DATABASE_SUPERUSER_URL: ${error.message}`),
     );
+    // The superuser creates the databases, so they must be on the server it connects to.
+    for (const [variable, { server }] of [
+      ['DATABASE_URL', demo],
+      ['TEST_DATABASE_URL', test],
+    ] as const) {
+      yield* sameServer(['DATABASE_SUPERUSER_URL', superuser.server], [variable, server]);
+    }
     const readonlyPassword = yield* requireVariable(env, 'AGENT_READONLY_PASSWORD');
 
     return ok({

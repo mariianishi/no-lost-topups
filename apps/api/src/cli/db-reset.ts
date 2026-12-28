@@ -2,7 +2,7 @@
 // It connects as the owner, because the app can delete nothing.
 import { logger } from '@no-lost-topups/shared/logger';
 import { ok, safeTry } from 'neverthrow';
-import { withDatabase } from '../db/connection.js';
+import { withNamedDatabase } from '../db/connection.js';
 import { resetDatabase } from '../db/reset.js';
 import { readDatabaseSettings } from '../db/setup-config.js';
 
@@ -12,7 +12,7 @@ const result = await safeTry(async function* () {
     'DATABASE_OWNER_URL',
     'DATABASE_URL',
   );
-  yield* withDatabase(ownerUrl, resetDatabase);
+  yield* withNamedDatabase(ownerUrl, database, resetDatabase);
   logger.info('database reset', { database });
   return ok();
 });

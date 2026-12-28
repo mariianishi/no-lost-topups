@@ -12,7 +12,16 @@ const SCHEME = /^postgres(ql)?:\/\//i;
 // start of the password a host, and the rest of it, with its "@", a database name.
 const AT_AFTER_HOST = /:\/\/[^/?#]*[/?#].*@/s;
 
-/** Reads a Postgres URL. No error message repeats any of it, because it holds a password. */
+/** The host and port as postgres.js reads them: from the text as written, after the last "@". */
+function writtenServer(url: string): string {
+  const [authority = ''] = url.slice(url.indexOf('://') + 3).split(/[/?]/);
+  return authority.slice(authority.lastIndexOf('@') + 1);
+}
+
+/**
+ * Reads a Postgres URL, and refuses one that postgres.js could take for another database or server
+ * than the one returned. No error message repeats any of it, because it holds a password.
+ */
 export function parseDatabaseUrl(url: string): Result<DatabaseAddress, Error> {
   const notPostgres = 'The database URL is not a postgres:// URL';
   if (!SCHEME.test(url)) return err(new Error(notPostgres));
@@ -27,9 +36,26 @@ export function parseDatabaseUrl(url: string): Result<DatabaseAddress, Error> {
   }
   const parsed = URL.parse(url);
   if (!parsed) return err(new Error(notPostgres));
+  // postgres.js takes the database, host and port from parameters over the ones of the URL, and
+  // sends the others to the server, which takes a "database" one over the path.
+  if (parsed.search) {
+    return err(new Error('The database URL has a parameter after "?", and none is allowed'));
+  }
+  const { host: server, hostname, port } = parsed;
+  // postgres.js tries each host of a list, decodes a "%", keeps what the parser drops or ends the
+  // host at, and takes port 0 as no port.
+  if (!hostname || /[,%]/.test(server) || server !== writtenServer(url) || port === '0') {
+    return err(
+      new Error('The database URL must name one host, written plainly, and no port or one above 0'),
+    );
+  }
   const database = parsed.pathname.slice(1);
   if (!database) return err(new Error('The database URL has no database name'));
-  return ok({ database, server: parsed.host });
+  // postgres.js decodes it, so another name than the one here would be used.
+  if (database.includes('%')) {
+    return err(new Error('The database URL has a database name with a character to encode'));
+  }
+  return ok({ database, server });
 }
 
 export interface DatabaseLogin extends DatabaseAddress {
@@ -48,13 +74,7 @@ function percentDecode(text: string): Result<string, Error> {
 /** Also reads who logs in, for setup, which gives each role the password of its URL. */
 export function parseDatabaseLogin(url: string): Result<DatabaseLogin, Error> {
   return parseDatabaseUrl(url).andThen((address) => {
-    const { username, password, searchParams } = new URL(url);
-    // postgres.js would log in with these instead of the ones before the host.
-    if (searchParams.has('user') || searchParams.has('password')) {
-      return err(
-        new Error('The database URL names a user or password as a parameter, not before its host'),
-      );
-    }
+    const { username, password } = new URL(url);
     if (!password) return err(new Error('The database URL has no password'));
     return Result.combine([percentDecode(username), percentDecode(password)]).map(
       ([user, secret]) => ({ ...address, user, password: secret }),
@@ -66,8 +86,5 @@ export function parseDatabaseLogin(url: string): Result<DatabaseLogin, Error> {
 export function maintenanceUrl(url: string): string {
   const maintenance = new URL(url);
   maintenance.pathname = '/postgres';
-  // These would override the path.
-  maintenance.searchParams.delete('database');
-  maintenance.searchParams.delete('dbname');
   return maintenance.href;
 }

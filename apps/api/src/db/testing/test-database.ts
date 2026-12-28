@@ -7,7 +7,7 @@ import { READONLY_ROLE } from '../roles.js';
 import { checkTestDatabaseName, checkTestDatabaseUrl } from '../test-database-guard.js';
 
 /** Checks the database the server really connected to, which the URL alone does not prove. */
-function checkConnectedDatabase(sql: Database): ResultAsync<Database, Error> {
+export function checkConnectedDatabase(sql: Database): ResultAsync<Database, Error> {
   const check = async () => {
     const [row] = await sql<{ name: string }[]>`select current_database() as name`;
     const checked = checkTestDatabaseName(row!.name);

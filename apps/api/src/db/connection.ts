@@ -1,5 +1,5 @@
 import { logger } from '@no-lost-topups/shared/logger';
-import { ResultAsync, type Result } from 'neverthrow';
+import { err, ok, ResultAsync, type Result } from 'neverthrow';
 import postgres from 'postgres';
 import { parseDatabaseUrl } from './database-url.js';
 import { wrapError } from './errors.js';
@@ -9,6 +9,7 @@ export const POOL_SIZE = 10;
 export const LOCK_TIMEOUT_MS = 2_000;
 export const STATEMENT_TIMEOUT_MS = 5_000;
 const CONNECT_TIMEOUT_SECONDS = 5;
+const DEFAULT_PORT = 5432;
 
 export type Database = postgres.Sql;
 export type Transaction = postgres.TransactionSql;
@@ -18,6 +19,8 @@ export function openDatabase(url: string, poolSize = POOL_SIZE): ResultAsync<Dat
   return parseDatabaseUrl(url).asyncAndThen(({ server }) => {
     const sql = postgres(url, {
       max: poolSize,
+      // Or postgres.js would take PGPORT for a URL that names no port.
+      port: Number(new URL(url).port || DEFAULT_PORT),
       connect_timeout: CONNECT_TIMEOUT_SECONDS,
       connection: { lock_timeout: LOCK_TIMEOUT_MS, statement_timeout: STATEMENT_TIMEOUT_MS },
       // The default prints to the console.
@@ -45,8 +48,39 @@ export function openDatabase(url: string, poolSize = POOL_SIZE): ResultAsync<Dat
 export function withDatabase<T>(
   url: string,
   work: (sql: Database) => PromiseLike<Result<T, Error>>,
+  poolSize?: number,
 ): ResultAsync<T, Error> {
-  return openDatabase(url).andThen(
+  return openDatabase(url, poolSize).andThen(
     (sql) => new ResultAsync(Promise.resolve(work(sql)).finally(() => sql.end())),
+  );
+}
+
+/** Asks the server which database the connection is on, as the URL alone does not prove it. */
+function checkDatabaseName(sql: Database, database: string): ResultAsync<void, Error> {
+  return ResultAsync.fromPromise(
+    sql<{ name: string }[]>`select current_database() as name`,
+    wrapError('Cannot read the database name'),
+  ).andThen(([row]) =>
+    row!.name === database
+      ? ok()
+      : err(new Error('The server connected to another database than the database URL names')),
+  );
+}
+
+/**
+ * Runs the work only if the server says it is on the database of this name. For what destroys or
+ * changes data.
+ */
+export function withNamedDatabase<T>(
+  url: string,
+  database: string,
+  work: (sql: Database) => PromiseLike<Result<T, Error>>,
+): ResultAsync<T, Error> {
+  return withDatabase(
+    url,
+    (sql) =>
+      checkDatabaseName(sql, database).andThen(() => new ResultAsync(Promise.resolve(work(sql)))),
+    // One connection, so the work runs on the one that was checked.
+    1,
   );
 }

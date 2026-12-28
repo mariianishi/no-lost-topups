@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { afterAll, beforeAll, expect, inject, test } from 'vitest';
-import type { Database } from './connection.js';
+import type { ResultAsync } from 'neverthrow';
+import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
+import { withNamedDatabase, type Database } from './connection.js';
 import { resetDatabase } from './reset.js';
 import { CATALOG, DEMO_BUYER_ID } from './seed.js';
+import { prepareDatabase } from './setup.js';
 import { connectAsOwner } from './testing/test-database.js';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -17,6 +19,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  (await resetDatabase(sql))._unsafeUnwrap();
   await sql.end();
 });
 
@@ -121,6 +124,84 @@ test('db:setup keeps the rows, and db:reset restores the seed', { timeout: 60_00
     webhook_event: [],
   });
 });
+
+/** Runs a root script that may fail, and returns how it ended and all that it printed. */
+function attempt(
+  script: 'db:setup' | 'db:reset',
+  env: NodeJS.ProcessEnv,
+): Promise<{ exitCode: unknown; output: string }> {
+  return new Promise((resolve) => {
+    execFile('pnpm', ['run', script], { cwd: ROOT, env }, (error, stdout, stderr) => {
+      resolve({ exitCode: error ? error.code : 0, output: stdout + stderr });
+    });
+  });
+}
+
+/**
+ * The environment with every database URL on a path that names no existing database, and with a
+ * parameter that sends the driver to the test database. Never to the demo database.
+ */
+function redirectedEnvironment(parameter: string, port?: string): NodeJS.ProcessEnv {
+  const [app, owner, superuser] = [
+    inject('testDatabaseUrl'),
+    inject('testDatabaseOwnerUrl'),
+    inject('superuserUrl'),
+  ].map((url) => {
+    const redirected = new URL(url);
+    redirected.pathname = '/t27_other_test';
+    redirected.searchParams.set(parameter, 'store_test');
+    if (port) redirected.port = port;
+    return redirected.href;
+  });
+  return environment(app!, owner!, superuser!);
+}
+
+describe.each(['dbname', 'database'])('a URL whose ?%s= names another database', (parameter) => {
+  test('is refused by db:reset, which keeps every row', { timeout: 60_000 }, async () => {
+    (await resetDatabase(sql))._unsafeUnwrap();
+    await addRowsToEveryTable();
+    const before = await readData();
+
+    const { exitCode, output } = await attempt('db:reset', redirectedEnvironment(parameter));
+
+    expect.soft(exitCode).not.toBe(0);
+    expect.soft(output).not.toContain('t27_other_test');
+    expect(await readData()).toEqual(before);
+    expect(output).toContain('database URL');
+  });
+
+  test('is refused by db:setup before it connects', { timeout: 60_000 }, async () => {
+    // Port 1: without the refusal it fails to connect, and creates no database.
+    const { exitCode, output } = await attempt('db:setup', redirectedEnvironment(parameter, '1'));
+
+    expect(exitCode).not.toBe(0);
+    expect(output).toContain('database URL');
+    expect(output).not.toContain('Cannot reach');
+  });
+});
+
+type Work = (sql: Database) => ResultAsync<unknown, Error>;
+
+// db:reset runs resetDatabase this way, and db:setup runs prepareDatabase this way.
+test.each<[string, Work]>([
+  ['resetDatabase', resetDatabase],
+  ['prepareDatabase', prepareDatabase],
+])(
+  '%s does not run when the server is on another database than the URL names',
+  async (_name, work) => {
+    (await resetDatabase(sql))._unsafeUnwrap();
+    await addRowsToEveryTable();
+    const before = await readData();
+
+    // A mismatch made by hand: the URL names store_test, and the caller expects another name.
+    const result = await withNamedDatabase(inject('testDatabaseOwnerUrl'), 't27_other_test', work);
+
+    expect(await readData()).toEqual(before);
+    expect(result._unsafeUnwrapErr().message).toBe(
+      'The server connected to another database than the database URL names',
+    );
+  },
+);
 
 test(
   'db:setup and db:reset refuse a malformed URL without printing it',

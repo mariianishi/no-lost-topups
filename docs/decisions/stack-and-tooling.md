@@ -141,3 +141,24 @@ In a password, `/`, `?` and `#` are percent-encoded as `%2F`, `%3F` and `%23`, a
 
 Why: an unencoded `/`, `?` or `#` makes the start of a password a host and the rest a database name, and errors and logs print both.
 Rejected: masking the text at each place that prints it, because one miss leaks the password.
+
+## 2026-12-28 A database URL names the database and server that are used
+Decision:
+- A database URL takes no query parameter, needs one host, takes no `%` in the host or database name, and no port 0.
+  So `sslmode=require` is refused too, and a hosted Postgres that needs it would need this decision changed.
+- The app, owner and superuser URLs must name the same server as written.
+  `localhost` and `127.0.0.1` differ.
+- `db:setup` and `db:reset` compare `current_database()` with the name in the URL before they write.
+
+Why: the driver lets `?dbname=`, `?host=` and `?port=` override the rest of the URL, so a reset could empty another database than the one it named.
+Rejected: allowing a list of harmless parameters, because nothing needs one today.
+
+## 2026-12-28 Agents query Postgres with scripts/db-query.sh
+Decision:
+- `scripts/db-query.sh` connects as `agent_readonly`, takes a database and SQL, and is the only allow rule for a query.
+- A `PreToolUse` hook for every Bash command, `.claude/hooks/project-bash-guard.mjs`, also refuses the direct `psql` commands it can read, other than an `agent_readonly` query.
+- Neither is a sandbox, and `permissions.md` lists what they cannot stop.
+
+Why: an allow rule that matches the start of a command also matches a later `-U postgres`, and a hook that reads the text of a command does not see what the shell makes of it.
+The script sees the arguments after the shell has expanded them.
+Rejected: patching the hook's parsing for each shell form, deny rules (too many ways to write the user), a password for every login inside the container (the passwords of a local stack are the placeholders in `.env.example`).

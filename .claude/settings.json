@@ -1,5 +1,18 @@
 {
   "cleanupPeriodDays": 365,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); printf '%s' \"$input\" | node \"$CLAUDE_PROJECT_DIR/.claude/hooks/project-bash-guard.mjs\"; status=$?; if [ \"$status\" -eq 0 ] || [ \"$status\" -eq 2 ]; then exit \"$status\"; fi; case \"$input\" in *psql*) echo \"The project's psql guard is broken, so psql does not run\" >&2; exit 2 ;; esac"
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(ls *)",
@@ -61,7 +74,7 @@
       "Bash(docker compose ps *)",
       "Bash(docker compose logs)",
       "Bash(docker compose logs *)",
-      "Bash(docker compose exec postgres psql -U agent_readonly *)",
+      "Bash(./scripts/db-query.sh *)",
       "Bash(curl * http://localhost:*)",
       "Bash(curl http://localhost:*)",
       "Bash(chrome-devtools-axi open http://localhost:*)",

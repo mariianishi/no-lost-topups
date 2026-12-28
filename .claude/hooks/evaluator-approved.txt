@@ -2,3 +2,12 @@
 # in .claude/settings.json. One command per line, with * for any text.
 # Only the main chat edits this file, after the user approved the command, and empties it
 # when the task is finished.
+# The guard compares words with the quotes removed, so a command is written without them.
+# The lines below are the queries in T03's verification, and stay until T03 is done.
+docker compose exec postgres psql -U agent_readonly -d store -t -A -c select name from schema_migrations order by 1
+docker compose exec postgres psql -U agent_readonly -d store_test -t -A -c select name from schema_migrations order by 1
+docker compose exec postgres psql -U agent_readonly -d store -t -A -c select conname, pg_get_constraintdef(oid) from pg_constraint where conname in ('ledger_entry_topup_match_fkey', 'ledger_entry_order_match_fkey') order by 1
+docker compose exec postgres psql -U agent_readonly -d store_test -t -A -c select conname, pg_get_constraintdef(oid) from pg_constraint where conname in ('ledger_entry_topup_match_fkey', 'ledger_entry_order_match_fkey') order by 1
+docker compose exec postgres psql -U agent_readonly -d store -t -A -c select attrelid::regclass, attname, attgenerated from pg_attribute where attname in ('cause_status', 'debit_cents') and attgenerated <> '' order by 2
+docker compose exec postgres psql -U agent_readonly -d store_test -t -A -c select attrelid::regclass, attname, attgenerated from pg_attribute where attname in ('cause_status', 'debit_cents') and attgenerated <> '' order by 2
+docker compose exec postgres psql -U agent_readonly -d store -t -A -c select count(*) from ledger_entry

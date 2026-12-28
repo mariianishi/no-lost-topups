@@ -2,7 +2,7 @@
 // grants access to both. It keeps the existing rows.
 import { logger } from '@no-lost-topups/shared/logger';
 import { ok, safeTry } from 'neverthrow';
-import { withDatabase } from '../db/connection.js';
+import { withNamedDatabase } from '../db/connection.js';
 import { readSetupConfig } from '../db/setup-config.js';
 import { prepareDatabase, setupRolesAndDatabases } from '../db/setup.js';
 
@@ -18,7 +18,7 @@ const result = await safeTry(async function* () {
   // By URL, so a database that both point to is prepared once.
   const owners = new Map(targets.map((target) => [target.ownerUrl, target.database]));
   for (const [ownerUrl, database] of owners) {
-    const migrations = yield* withDatabase(ownerUrl, prepareDatabase);
+    const migrations = yield* withNamedDatabase(ownerUrl, database, prepareDatabase);
     logger.info('database ready', { database, migrations });
   }
   return ok();

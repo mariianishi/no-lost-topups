@@ -92,6 +92,37 @@ test.each(TEST_VARIABLES)(
   },
 );
 
+describe('a URL that the driver could read as another database or server', () => {
+  const server = 'postgres://store_owner:test-only-a@127.0.0.1:1';
+
+  test.each([
+    // The driver takes these over the path and the host, or sends them to the server.
+    `${server}/t27_test?dbname=store`,
+    `${server}/t27_test?database=store`,
+    `${server}/t27_test?host=other`,
+    `${server}/t27_test?port=2`,
+    `${server}/t27_test?sslmode=require`,
+    // Without a host, the driver takes one from the environment or falls back to localhost.
+    'postgres:///t27_test',
+    'postgres://store_owner:test-only-a@/t27_test',
+    // The driver tries each host of a list.
+    'postgres://store_owner:test-only-a@a,b/t27_test',
+    // The driver decodes these, and the URL parser does not.
+    `${server}/t27%5Ftest`,
+    'postgres://store_owner:test-only-a@%61:1/t27_test',
+    // The URL parser drops the tab, and reads the "#" as the end of the host. The driver keeps both.
+    'postgres://store_owner:test-only-a@127.0.0.1\t:1/t27_test',
+    'postgres://store_owner:test-only-a@127.0.0.1:1#x/t27_test',
+    // The driver takes port 0 as no port.
+    'postgres://store_owner:test-only-a@127.0.0.1:0/t27_test',
+  ])('is refused without repeating it: %s', (url) => {
+    const error = parseDatabaseUrl(url)._unsafeUnwrapErr();
+
+    expect(error.message).toContain('database URL');
+    expect(inspect(error)).not.toContain('test-only');
+  });
+});
+
 describe('a well formed database URL', () => {
   test.each([
     ['postgres://app:test-only%2F%3F%23%40pw@127.0.0.1:5434/store_test', '127.0.0.1:5434'],

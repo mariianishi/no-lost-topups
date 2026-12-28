@@ -202,7 +202,8 @@ Tests:
 
 Data and logs:
 - `pnpm run db:reset` restores the seed data of the demo database, so ask first.
-- `docker compose exec postgres psql -U agent_readonly -d store -c "select name, price_cents from catalog_item"` queries the database read-only.
+- `./scripts/db-query.sh store "select name, price_cents from catalog_item"` queries the database as `agent_readonly`, and `store_test` is the other database.
+  Agents query with this script, see "Postgres queries, every agent" in `permissions.md` for what enforces it and what does not.
 - `docker compose ps` shows the state of the services, and `docker compose logs` their logs.
   The API and the operator log through the shared logger in `packages/shared`, as JSON lines, and the web app prints the plain text of Vite.
 
@@ -213,6 +214,7 @@ Common failures:
 
 The environment variables are listed in `.env.example`.
 `./init.sh` does not overwrite an existing `.env`, so copy new or changed values yourself.
+A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
 
 Not available yet, and added by the task that creates it, with commands that were run:
@@ -276,7 +278,8 @@ The states and their rules are in [task-list.md](docs/process/task-list.md).
 ## Harness
 - `.claude/settings.json`: permissions (allow, ask, deny).
 - `.claude/agents/`: the planner, generator and evaluator subagents.
-- `.claude/hooks/`: the guard that holds the evaluator to the approved commands, and its tests.
+- `.claude/hooks/`: the guard that refuses the direct `psql` commands it can read other than an `agent_readonly` query, the guard that holds the evaluator to the approved commands, and their tests.
 - `init.sh`: installs dependencies, starts the stack with Docker Compose, and waits until every service defined in the compose file is healthy.
+- `scripts/db-query.sh`: queries the stack's databases as `agent_readonly`.
 - `scripts/check-task-list.sh`: checks `task-list.json` against the rules in `docs/process/task-list.md`, and compares it with the last commit.
 - `permissions.md`: the same permission lists in words.

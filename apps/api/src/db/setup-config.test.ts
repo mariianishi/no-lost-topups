@@ -71,6 +71,36 @@ describe('setup refuses', () => {
     );
   });
 
+  test.each(['127.0.0.1:1', 'localhost:5434', 'other:5434'])(
+    'an owner URL on %s, when the app URL is on another server',
+    (other) => {
+      const url = `postgres://store_owner:test-only-owner@${other}/store`;
+
+      expect(refusal({ ...VARIABLES, DATABASE_OWNER_URL: url })).toBe(
+        'DATABASE_OWNER_URL and DATABASE_URL must name the same server',
+      );
+    },
+  );
+
+  test('a superuser URL on another server than the app URL', () => {
+    const url = 'postgres://postgres:test-only-super@127.0.0.1:1/postgres';
+
+    expect(refusal({ ...VARIABLES, DATABASE_SUPERUSER_URL: url })).toBe(
+      'DATABASE_SUPERUSER_URL and DATABASE_URL must name the same server',
+    );
+  });
+
+  test('a test database on another server than the superuser URL', () => {
+    const moved = {
+      TEST_DATABASE_URL: VARIABLES.TEST_DATABASE_URL.replace(SERVER, '127.0.0.1:1'),
+      TEST_DATABASE_OWNER_URL: VARIABLES.TEST_DATABASE_OWNER_URL.replace(SERVER, '127.0.0.1:1'),
+    };
+
+    expect(refusal({ ...VARIABLES, ...moved })).toBe(
+      'DATABASE_SUPERUSER_URL and TEST_DATABASE_URL must name the same server',
+    );
+  });
+
   test.each([
     ['TEST_DATABASE_URL', 'store_app', 'DATABASE_URL and TEST_DATABASE_URL'],
     ['TEST_DATABASE_OWNER_URL', 'store_owner', 'DATABASE_OWNER_URL and TEST_DATABASE_OWNER_URL'],

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test } from 'vitest';
-import type { Database } from './connection.js';
+import { openDatabase, type Database } from './connection.js';
+import { maintenanceUrl } from './database-url.js';
 import { resetDatabase } from './reset.js';
 import { CATALOG, DEMO_BUYER_ID } from './seed.js';
-import { connectAsApp, connectAsOwner, openTestDatabase } from './testing/test-database.js';
+import { checkConnectedDatabase, connectAsApp, connectAsOwner } from './testing/test-database.js';
 
 const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';
@@ -221,10 +222,10 @@ test('a recovered credit is stored with its reconciliation run', async () => {
 test.each(['testDatabaseUrl', 'testDatabaseOwnerUrl'] as const)(
   'the database that %s connected to is checked, not only the URL',
   async (key) => {
-    // The path passes the guard, and the parameter sends the connection to another database.
-    const url = `${inject(key)}?dbname=postgres`;
+    // A pool on another database: no URL that passes the guard can lead there.
+    const other = (await openDatabase(maintenanceUrl(inject(key))))._unsafeUnwrap();
 
-    const { message } = (await openTestDatabase(url))._unsafeUnwrapErr();
+    const { message } = (await checkConnectedDatabase(other))._unsafeUnwrapErr();
 
     expect(message).toBe('Refusing the database "postgres": its name does not end with _test');
   },
