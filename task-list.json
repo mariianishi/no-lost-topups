@@ -103,10 +103,33 @@
     "type": "chore",
     "category": "foundation",
     "behavior": "Following the Run and verify instructions, a person starts the stack and runs the end-to-end command, and a browser test sees the web app page load.",
-    "verification": "",
-    "criteria": {},
-    "state": "planned",
-    "evidence": ""
+    "verification": "Precondition, once per machine, and not a step of the evaluator: `pnpm exec playwright install chromium` downloads the browser of the installed Playwright version. It asks the user, so the generator or the main chat runs it. If the browser is missing, report the steps that need it as not run. Never read `.env`.\n\nStage 1, static checks:\n`pnpm install --frozen-lockfile`, `pnpm run build`, `pnpm run typecheck`, `pnpm run lint` and `pnpm run format:check` each exit 0, and the last four print no warning.\n`./scripts/check-task-list.sh` exits 0.\nThe grep line of the Session Exit Checklist in AGENTS.md prints nothing.\n`git ls-files | grep -E '(^|/)\\.env' | grep -v '\\.env\\.example$'` prints nothing.\n`pnpm exec tsc --noEmit -p tsconfig.json --listFilesOnly | grep -E '(playwright\\.config|e2e/page-load\\.spec)\\.ts$'` prints 2 lines.\n`grep -c '<h1' apps/web/index.html` prints 0, so a heading in the browser comes from the app's script.\n`grep -nE 'init\\.sh|playwright install chromium|pnpm run test:e2e' AGENTS.md` and `grep -n 'the end-to-end check, and driving' AGENTS.md` print what acceptance item 5 says.\n\nStage 2, automated tests:\n`./init.sh` exits 0.\n`pnpm test` exits 0 with 0 failed and 0 skipped tests.\n\nStage 3, end-to-end check with Docker Compose:\na) `./init.sh` exits 0, `docker compose ps` shows the four services healthy, and `curl -i http://localhost:5173/` returns status 200.\nb) `pnpm run test:e2e` exits 0 and reports 1 passed, with no failed, flaky or skipped test. `pnpm exec playwright test --list` lists that one test, in `page-load.spec.ts`, for Chromium. `pnpm exec playwright test --repeat-each=5` exits 0 and reports 5 passed, none flaky.\nc) `docker compose down`, then `pnpm run test:e2e` exits non-zero by itself, and its output names `page-load.spec.ts` and `ERR_CONNECTION_REFUSED`. After that failed run, `pnpm run lint` and `pnpm run format:check` exit 0 with no warning, and `git status --porcelain --untracked-files=all` lists nothing under `test-results/` or `playwright-report/`.\nd) `./init.sh` exits 0 and `pnpm run test:e2e` exits 0 again. The stack is left running.\ne) No money moved: `./scripts/db-query.sh store \"select (select count(*) from topup) as topups, (select count(*) from \\\"order\\\") as orders, (select count(*) from ledger_entry) as ledger\"` shows 0, 0, 0.\nThe hand comparison with docs/design/laptop-dark.png is n/a: this task changes nothing in the UI, and the page is still a placeholder.",
+    "criteria": {
+      "acceptance": [
+        "End-to-end test `e2e/page-load.spec.ts` (stage 3b): after `./init.sh`, `pnpm run test:e2e` opens `http://localhost:5173/` in Chromium and asserts status 200, title and visible level-1 heading `No Lost Top-ups`, no uncaught page error, and a viewport of `{ width: 1366, height: 768 }`.",
+        "End-to-end (stage 3c): after `docker compose down`, `pnpm run test:e2e` exits non-zero by itself, naming `page-load.spec.ts` and `ERR_CONNECTION_REFUSED`, so the test uses the Compose stack and Playwright starts no server of its own.",
+        "End-to-end (stage 3b): with the stack running, `pnpm exec playwright test --repeat-each=5` exits 0 with 5 passed, 0 failed, 0 flaky and 0 skipped.",
+        "Code check (stages 1 and 3c): `playwright.config.ts` and `e2e/page-load.spec.ts` are type checked by the root `tsconfig.json`, and after a failed e2e run `pnpm run lint` and `pnpm run format:check` still exit 0 and `git status` lists no test output.",
+        "Code check (stage 1): \"Run and verify\" in AGENTS.md lists `./init.sh`, then `pnpm exec playwright install chromium` as a one-time download that asks first, then `pnpm run test:e2e`, and no longer says that the end-to-end check is not available."
+      ],
+      "scope": [
+        "In, for the generator: the root `package.json` (the script `test:e2e` and the dev dependency `@playwright/test`), `pnpm-lock.yaml`, `playwright.config.ts`, `e2e/page-load.spec.ts`, and the root `tsconfig.json`.",
+        "In, for the generator, only if the new files or package require it: `eslint.config.js`, `.prettierignore` and `pnpm-workspace.yaml`.",
+        "In, only with the user's approval: adding `@playwright/test`, and the download `pnpm exec playwright install chromium`. No other new package, and no other browser.",
+        "In, for the main chat and not the generator: \"Run and verify\" in AGENTS.md.",
+        "Out: `apps/`, `packages/`, `docker-compose.yml`, `Dockerfile`, `.env.example`, `init.sh`, `scripts/`, `.claude/`, `permissions.md`, `docs/`, `handoff/`, `task-list.json`, UI changes, tests of top-ups or orders (web category), the visual comparison, and CI."
+      ],
+      "rubric": [
+        "The Playwright config has one Chromium project, `testDir` `e2e`, `baseURL` `http://localhost:5173` and a 1366 x 768 viewport that a device preset does not override. It has no `webServer`, no global setup, no retries, and reads no new environment variable.",
+        "A failed run ends by itself: no reporter serves or opens a report and waits.",
+        "The test drives the page as a buyer, with role or title assertions that wait by themselves, no fixed sleep, no `skip`, `only` or `fixme`, and it reads and writes no database.",
+        "`test:e2e` is `playwright test`, run from the root. `pnpm test` stays Vitest only and needs no browser.",
+        "`@playwright/test` is the only new declared dependency, no pnpm safety check is turned off, the Compose images still build, and there is no `any` or suppression comment."
+      ]
+    },
+    "depends_on": ["T01", "T02"],
+    "state": "done",
+    "evidence": "Stage 1: `pnpm install --frozen-lockfile`, `pnpm run build`, `typecheck`, `lint` and `format:check` clean with no warnings, `./scripts/check-task-list.sh` valid, the debug-code and tracked .env greps print nothing, `tsc --listFilesOnly` lists both new files, and `apps/web/index.html` has no h1.\nStage 2: `./init.sh` Ready, `pnpm test` 379/379, 0 skipped.\nStage 3: `curl -i http://localhost:5173/` 200. `pnpm run test:e2e` 1 passed, `--list` shows 1 Chromium test, `--repeat-each=5` 5 passed. After `docker compose down` it exited 1 with ERR_CONNECTION_REFUSED naming page-load.spec.ts, then lint and format check stayed clean and git listed no test output. After `./init.sh` it passed again. topup, order and ledger_entry counts are 0. Design comparison n/a: no UI change."
   },
   {
     "id": "T05",

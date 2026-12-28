@@ -218,6 +218,16 @@ Tests:
 - `pnpm exec vitest run --project unit` runs the unit tests without Postgres.
 - `pnpm exec vitest run packages/shared/src/logger.test.ts` runs a single test file.
 
+End-to-end check, in a real browser against the running stack, in this order:
+1. `./init.sh` starts the stack.
+   The check starts no server of its own, and fails with `ERR_CONNECTION_REFUSED` when the stack is down.
+2. `pnpm exec playwright install chromium` downloads the browser, once per machine and again after a Playwright version change.
+   It is a network call to a host that is not `localhost`, so ask first.
+3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768.
+   `pnpm test` does not include them.
+
+A failed run leaves its details in `test-results/`, which git ignores.
+
 Data and logs:
 - `pnpm run db:reset` restores the seed data of the demo database, so ask first.
 - `./scripts/db-query.sh store "select name, price_cents from catalog_item"` queries the database as `agent_readonly`, and `store_test` is the other database.
@@ -236,7 +246,7 @@ A database URL takes no `?` parameters, and all of them must write the same host
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
 
 Not available yet, and added by the task that creates it, with commands that were run:
-- the end-to-end check, and driving the UI in a browser
+- driving the UI in a browser by hand
 - resetting the mock operator to a clean state
 
 When the README exists, this section links to it and does not repeat its commands.
