@@ -44,8 +44,8 @@ Rejected: a database for the operator (more code and a schema for a mock).
 
 ## 2026-12-28 Payments of the mock operator
 Decision:
-- A new payment is `succeeded` at once, until the scenarios decide its result.
-- A create with a known reference and the same amount returns the same payment, and with another amount it is refused with 409.
+- A new payment is `succeeded` at once, or `failed` at once under the `fail` scenario.
+- A create with a known reference and the originally requested amount returns the same payment, and with another amount it is refused with 409.
 - The create request carries no currency, and the operator sets `USD`.
 - The payment list can be filtered by the reference.
 - `POST /reset` removes every payment and is always on, unlike the test-only controls.
@@ -71,3 +71,22 @@ Why: signing the sent bytes lets the store check them before it reads them, and 
 A reset that left retries running would deliver events of a demo that was already cleared.
 The fallback lets an older `.env` work, and it is an exception to keeping passwords out of the Compose file.
 Rejected: requiring the secret in `.env` (every `docker compose` command would fail until a user added it).
+
+## 2026-12-28 Scenarios and test controls
+Decision:
+- `GET` and `PUT /scenario` read and set `{scenario, delay_seconds}`, where the delay is 0 to 3600 seconds and 5 when a `PUT` omits it.
+- `delay` makes the payment `succeeded` at once, and only its webhook waits.
+- `fail` makes the payment `failed` at once, and sends its webhook at once.
+- `drop` sends no webhook, and logs `webhook dropped`.
+- An event holds the payment as it was when the event was made.
+- `POST /reset` also restores `deliver` and 5 seconds, so a reset counts as a change of the scenario.
+- `PATCH /test/payments/{id}` sets the status `processing`, `succeeded` or `failed`, the amount, or a currency of three letters, and sends no webhook.
+- `POST /test/payments/{id}/webhook` sends the current payment as a new event, with a new `event_id`.
+- The test controls are on only when `OPERATOR_TEST_CONTROLS` is `true`, which Docker Compose falls back to.
+- `PUT /scenario` and `PATCH` refuse unknown fields with 400, while `POST /payments` ignores them.
+- A resend does not cancel an earlier event that is still retrying, so the store can receive an older version of a payment after a newer one.
+
+Why: a delayed or dropped webhook leaves a payment that reconciliation can recover, and the tests need a payment that is processing, upgraded or does not match.
+A resend with the old `event_id` would be dropped by the store as a duplicate.
+A demo reset should leave a clean operator, and tests should not pass a scenario on to each other.
+Rejected: a reset that keeps the scenario, controls that are off unless `.env` switches them on.

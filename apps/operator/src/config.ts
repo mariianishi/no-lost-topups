@@ -58,6 +58,13 @@ function retryDelaysMs(env: NodeJS.ProcessEnv): Result<number[], Error> {
   );
 }
 
+/** Whether the test-only controls are on. Only "true" switches them on. */
+export function testControlsSetting(env: NodeJS.ProcessEnv): Result<boolean, Error> {
+  const text = env.OPERATOR_TEST_CONTROLS;
+  if (!text || text === 'false') return ok(false);
+  return text === 'true' ? ok(true) : err(invalid('OPERATOR_TEST_CONTROLS', 'true or false'));
+}
+
 export function webhookSettings(env: NodeJS.ProcessEnv): Result<WebhookSettings, Error> {
   return safeTry(function* () {
     return ok({

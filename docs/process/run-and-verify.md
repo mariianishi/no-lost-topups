@@ -45,7 +45,7 @@ End-to-end check, in a real browser against the running stack, in this order:
 2. `pnpm exec playwright install chromium` downloads the browser, once per machine and again after a Playwright version change.
    It is a network call to a host that is not `localhost`, so ask first.
 3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
-   It removes the mock operator's payments, reads `docker compose logs`, and waits about 50 s for webhook retries.
+   It removes the mock operator's payments, resets its scenario, reads `docker compose logs`, and waits for webhook delays and retries, for over a minute.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
@@ -53,11 +53,15 @@ A failed run leaves its details in `test-results/`, which git ignores.
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
 - `curl "http://localhost:3001/payments?reference=demo-topup-1"` lists it.
-- `curl -X POST http://localhost:3001/reset` removes every payment and cancels waiting webhooks.
+- `curl -X PUT -H 'content-type: application/json' -d '{"scenario":"drop"}' http://localhost:3001/scenario` sets what happens to new payments: `deliver`, `delay`, `drop` or `fail`.
+  `curl http://localhost:3001/scenario` shows it.
+- `curl -X PATCH -H 'content-type: application/json' -d '{"status":"processing","amount_cents":6000,"currency":"EUR"}' http://localhost:3001/test/payments/<id>` changes a payment, with the test controls on.
+- `curl -X POST http://localhost:3001/test/payments/<id>/webhook` sends its webhook again.
+- `curl -X POST http://localhost:3001/reset` removes every payment, cancels waiting webhooks and restores `deliver` with a 5 s delay.
 - `docker compose logs operator` shows each webhook attempt of a new payment.
 
 Data and logs:
-- `pnpm run db:reset` restores the seed data of the demo database and removes the mock operator's payments, so ask first.
+- `pnpm run db:reset` restores the seed data of the demo database and resets the mock operator, so ask first.
   It needs the stack running: if the operator cannot be reached, it fails after the database was reset.
 - `./scripts/db-query.sh store "select name, price_cents from catalog_item"` queries the database as `agent_readonly`, and `store_test` is the other database.
   Agents query with this script, see "Postgres queries, every agent" in `permissions.md` for what enforces it and what does not.

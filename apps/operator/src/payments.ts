@@ -2,14 +2,20 @@
 import { randomUUID } from 'node:crypto';
 import { err, ok, type Result } from 'neverthrow';
 
+export type PaymentStatus = 'processing' | 'succeeded' | 'failed';
+
 export interface Payment {
   id: string;
   reference: string;
   amount_cents: number;
-  currency: 'USD';
-  status: 'succeeded';
+  /** USD, unless a test control changed it. */
+  currency: string;
+  status: PaymentStatus;
   created_at: string;
 }
+
+/** What a test control can change in a payment. */
+export type PaymentChanges = Partial<Pick<Payment, 'amount_cents' | 'currency' | 'status'>>;
 
 export interface PaymentPage {
   payments: Payment[];
@@ -26,12 +32,17 @@ export interface PaymentQuery {
 }
 
 export interface PaymentStore {
-  /** A reference has one payment. Asking for it again returns that payment. */
+  /**
+   * A reference has one payment. Asking for it again, with the amount it was first asked for,
+   * returns that payment as it is now. The status is the one of a new payment.
+   */
   create(
     reference: string,
     amountCents: number,
+    status: PaymentStatus,
   ): Result<{ payment: Payment; created: boolean }, 'reference_conflict'>;
   get(id: string): Result<Payment, 'not_found'>;
+  update(id: string, changes: PaymentChanges): Result<Payment, 'not_found'>;
   /** A page of payments, oldest first. */
   list(query: PaymentQuery): PaymentPage;
   /** Removes every payment, and returns how many there were. */
@@ -54,18 +65,24 @@ export function decodeCursor(cursor: string): Result<number, 'invalid_cursor'> {
 export function createPaymentStore(now: () => Date): PaymentStore {
   // In creation order. The position of payments[i] is removed + i + 1.
   const payments: Payment[] = [];
-  const byReference = new Map<string, Payment>();
+  // With the amount that was asked for, which a test control does not change.
+  const byReference = new Map<string, { payment: Payment; requestedCents: number }>();
   const byId = new Map<string, Payment>();
   // Counts across resets, so no position is used twice and an old cursor skips nothing.
   let removed = 0;
 
+  function get(id: string): Result<Payment, 'not_found'> {
+    const payment = byId.get(id);
+    return payment ? ok(payment) : err('not_found');
+  }
+
   return {
     // Not async: no other request can run between the lookup and the insert.
-    create(reference, amountCents) {
+    create(reference, amountCents, status) {
       const existing = byReference.get(reference);
       if (existing) {
-        return existing.amount_cents === amountCents
-          ? ok({ payment: existing, created: false })
+        return existing.requestedCents === amountCents
+          ? ok({ payment: existing.payment, created: false })
           : err('reference_conflict');
       }
       const payment: Payment = {
@@ -73,18 +90,20 @@ export function createPaymentStore(now: () => Date): PaymentStore {
         reference,
         amount_cents: amountCents,
         currency: 'USD',
-        status: 'succeeded',
+        status,
         created_at: now().toISOString(),
       };
       payments.push(payment);
-      byReference.set(reference, payment);
+      byReference.set(reference, { payment, requestedCents: amountCents });
       byId.set(payment.id, payment);
       return ok({ payment, created: true });
     },
 
-    get(id) {
-      const payment = byId.get(id);
-      return payment ? ok(payment) : err('not_found');
+    get,
+
+    // In place, so the list and both lookups show the change.
+    update(id, changes) {
+      return get(id).map((payment) => Object.assign(payment, changes));
     },
 
     list({ reference, since, limit, after }) {

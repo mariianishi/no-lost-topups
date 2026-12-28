@@ -93,12 +93,14 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - Create payment, idempotent by our top-up ID as the reference: `POST /payments` `{reference, amount_cents}` returns 201, 200 on a repeat, 409 `reference_conflict` for another amount, and 400 `invalid_request`.
 - Get or list payments (used by reconciliation): `GET /payments/{id}` returns one or 404 `not_found`, and `GET /payments` returns `{payments, next_cursor}`, oldest first.
   It takes `reference`, `since` (inclusive, a time with its zone), `limit` (1 to 100, default 50) and `cursor`.
-- A payment is `{id, reference, amount_cents, currency, status, created_at}`, and the operator keeps it in memory.
-- Reset: `POST /reset` removes every payment, and `pnpm run db:reset` calls it.
+- A payment is `{id, reference, amount_cents, currency, status, created_at}`, with `status` `processing`, `succeeded` or `failed`, and the operator keeps it in memory.
+- Reset: `POST /reset` removes every payment and waiting webhook and restores the scenario `deliver` with a 5 s delay, and `pnpm run db:reset` calls it.
 - Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
 - Send webhook `{event_id, payment}` to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
 - The signature is the header `Operator-Signature: t=<Unix seconds>,v1=<hex of "<t>.<raw body>">`, and the settings are the `WEBHOOK_*` variables in `.env.example`.
 - Panel controls: scenario for new top-ups (deliver, delay, drop, fail), which stays until it is changed, and delay length
+- Scenario: `GET` and `PUT /scenario` read and set `{scenario, delay_seconds}`, with a delay of 0 to 3600 s, 5 by default.
+- Test controls, on only with `OPERATOR_TEST_CONTROLS=true`: `PATCH /test/payments/{id}` changes status, amount or currency, and `POST /test/payments/{id}/webhook` sends a new event.
 
 ## Testing
 The tests that the design calls for are listed in [testing.md](testing.md).

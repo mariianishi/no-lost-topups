@@ -1,4 +1,4 @@
-// The webhooks of the mock operator: one signed event for each new payment, sent again until the
+// The webhooks of the mock operator: signed events about payments, each sent again until the
 // receiver answers 2xx or the retries run out. What is still to be sent lives in memory only.
 import { createHmac, randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -8,11 +8,20 @@ import type { WebhookSettings } from './config.js';
 import type { Payment } from './payments.js';
 
 export interface Webhooks {
-  /** Starts sending the event of a new payment. It returns at once, and never fails. */
-  send(payment: Payment): void;
-  /** Drops every waiting retry, and aborts the requests in flight. */
+  /**
+   * Makes an event of the payment as it is now, and starts sending it after the delay. It returns
+   * the id of the event at once, and never fails.
+   */
+  send(payment: Payment, delayMs?: number): string;
+  /** Drops every delayed event and waiting retry, and aborts the requests in flight. */
   cancel(): void;
 }
+
+/** For an app without webhook settings, which has nowhere to send its events. */
+export const noWebhooks: Webhooks = {
+  send: () => randomUUID(),
+  cancel: () => undefined,
+};
 
 /** Why an attempt got no answer: "timeout", or the code of the error, such as ECONNREFUSED. */
 function failureReason(error: unknown): string {
@@ -54,11 +63,22 @@ export function createWebhooks(settings: WebhookSettings, now: () => Date): Webh
     return response;
   }
 
-  async function deliver(payment: Payment, cancelled: AbortSignal): Promise<void> {
-    // Serialized once, so every attempt signs and sends the same bytes.
-    const eventId = randomUUID();
-    const body = Buffer.from(JSON.stringify({ event_id: eventId, payment }));
-    const ids = { event_id: eventId, payment_id: payment.id };
+  /** Waits, and returns false when a reset ends the wait, which also clears its timer. */
+  function wait(delayMs: number, cancelled: AbortSignal): Promise<boolean> {
+    // The only way this wait rejects is that abort.
+    return sleep(delayMs, undefined, { signal: cancelled }).then(
+      () => true,
+      () => false,
+    );
+  }
+
+  async function deliver(
+    body: Buffer<ArrayBuffer>,
+    ids: { event_id: string; payment_id: string },
+    delayMs: number,
+    cancelled: AbortSignal,
+  ): Promise<void> {
+    if (delayMs > 0 && !(await wait(delayMs, cancelled))) return;
 
     for (let attempt = 1; ; attempt += 1) {
       const startedAt = performance.now();
@@ -86,21 +106,22 @@ export function createWebhooks(settings: WebhookSettings, now: () => Date): Webh
         logger.warn('webhook gave up', { ...ids, attempt });
         return;
       }
-      // The delay starts now, when the failed attempt has ended. The wait rejects only when a
-      // reset aborts it, which also clears its timer.
-      const waited = await ResultAsync.fromPromise(
-        sleep(delay, undefined, { signal: cancelled }),
-        () => 'cancelled' as const,
-      );
-      if (waited.isErr()) return;
+      // The delay starts now, when the failed attempt has ended.
+      if (!(await wait(delay, cancelled))) return;
     }
   }
 
   return {
-    send(payment) {
+    send(payment, delayMs = 0) {
+      const eventId = randomUUID();
+      // Serialized now, so a later change of the payment does not reach this event, and every
+      // attempt signs and sends the same bytes.
+      const body = Buffer.from(JSON.stringify({ event_id: eventId, payment }));
+      const ids = { event_id: eventId, payment_id: payment.id };
       const controller = new AbortController();
       pending.add(controller);
-      void deliver(payment, controller.signal).finally(() => pending.delete(controller));
+      void deliver(body, ids, delayMs, controller.signal).finally(() => pending.delete(controller));
+      return eventId;
     },
 
     cancel() {

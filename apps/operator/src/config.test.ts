@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { webhookSettings } from './config.js';
+import { testControlsSetting, webhookSettings } from './config.js';
 
 const REQUIRED = {
   WEBHOOK_URL: 'http://api:3000/webhooks',
@@ -60,4 +60,26 @@ describe('the webhook settings', () => {
     expect(message).not.toContain(REQUIRED.WEBHOOK_SECRET);
     expect(message).not.toContain('test-only-password');
   });
+});
+
+describe('the setting of the test controls', () => {
+  test.each<[string | undefined, boolean]>([
+    ['true', true],
+    ['false', false],
+    ['', false],
+    [undefined, false],
+  ])('from OPERATOR_TEST_CONTROLS %j is %s', (value, on) => {
+    expect(testControlsSetting({ OPERATOR_TEST_CONTROLS: value })._unsafeUnwrap()).toBe(on);
+  });
+
+  test.each(['yes', 'TRUE', '1', 'true ', 'off'])(
+    'refuses %j, in an error that names it',
+    (value) => {
+      const result = testControlsSetting({ OPERATOR_TEST_CONTROLS: value });
+
+      expect(result._unsafeUnwrapErr().message).toBe(
+        'OPERATOR_TEST_CONTROLS must be true or false',
+      );
+    },
+  );
 });

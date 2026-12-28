@@ -3,6 +3,11 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:3001' });
 
+// Another scenario, set by hand or by an earlier test, would change what a new payment is.
+test.beforeEach(async ({ request }) => {
+  expect((await request.put('/scenario', { data: { scenario: 'deliver' } })).status()).toBe(200);
+});
+
 test('one top-up reference makes one payment, which the reset removes', async ({ request }) => {
   const reference = randomUUID();
   const data = { reference, amount_cents: 5000 };

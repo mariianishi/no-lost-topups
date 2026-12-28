@@ -49,3 +49,19 @@ test('with a bad setting the operator logs why, serves nothing and exits non-zer
   });
   expect(process.exitCode).toBe(1);
 });
+
+test('with a bad value of the test controls the operator does not start', async () => {
+  const { serve, error } = await start({
+    WEBHOOK_URL: 'http://127.0.0.1:1/webhooks',
+    WEBHOOK_SECRET: 'test-only-webhook-secret',
+    WEBHOOK_TIMEOUT_MS: '',
+    WEBHOOK_RETRY_DELAYS_MS: '',
+    OPERATOR_TEST_CONTROLS: 'yes',
+  });
+
+  expect(serve).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledExactlyOnceWith('operator not started', {
+    reason: 'OPERATOR_TEST_CONTROLS must be true or false',
+  });
+  expect(process.exitCode).toBe(1);
+});
