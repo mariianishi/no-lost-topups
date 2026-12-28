@@ -96,7 +96,8 @@ See decisions/operator-and-reconciliation.md for the rules and cases.
 - A payment is `{id, reference, amount_cents, currency, status, created_at}`, and the operator keeps it in memory.
 - Reset: `POST /reset` removes every payment, and `pnpm run db:reset` calls it.
 - Webhook retries: 3 retries after 2, 10, and 30 seconds, with a 5 second timeout, all configurable, and the same event ID on every retry
-- Send webhook to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
+- Send webhook `{event_id, payment}` to the store, signed with HMAC-SHA256 over timestamp and body using a shared secret, with the send time of each attempt as the timestamp, and the store rejects a timestamp more than 5 minutes old (configurable)
+- The signature is the header `Operator-Signature: t=<Unix seconds>,v1=<hex of "<t>.<raw body>">`, and the settings are the `WEBHOOK_*` variables in `.env.example`.
 - Panel controls: scenario for new top-ups (deliver, delay, drop, fail), which stays until it is changed, and delay length
 
 ## Testing

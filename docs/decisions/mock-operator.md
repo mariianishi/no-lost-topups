@@ -55,3 +55,19 @@ Why: a second amount for one reference is a mistake of the caller, and returning
 Reconciliation needs the reference filter to tell `not_found` for a top-up that has no operation id.
 A demo reset that left payments behind would leave the operator and the store disagreeing.
 Rejected: returning the first payment for a changed amount, a reset that the test-only setting switches off, a `db:reset` that only warns when the operator cannot be reached.
+
+## 2026-12-28 Webhooks of the mock operator
+Decision:
+- Each new payment sends a JSON POST `{event_id, payment}`.
+- The header is `Operator-Signature: t=<Unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`, with the send time of the attempt.
+- Only a 2xx answer counts as delivered, and a redirect is not followed.
+- A retry delay starts when the failed attempt ends.
+- The number of delays is the number of retries, and a delay of 0 is allowed.
+- `POST /reset` cancels waiting retries and aborts requests in flight.
+- `WEBHOOK_URL` is an http or https URL without a user or password, and an empty timeout or delay list means the default.
+- Docker Compose falls back to the placeholder `local-only-webhook-secret` when `.env` sets no `WEBHOOK_SECRET`.
+
+Why: signing the sent bytes lets the store check them before it reads them, and a delay counted from the end of an attempt keeps two attempts from overlapping.
+A reset that left retries running would deliver events of a demo that was already cleared.
+The fallback lets an older `.env` work, and it is an exception to keeping passwords out of the Compose file.
+Rejected: requiring the secret in `.env` (every `docker compose` command would fail until a user added it).

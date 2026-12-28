@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API only answers a health check so far, the web page is a placeholder, and the mock operator creates and lists payments, with no webhooks yet.
+The API only answers a health check so far, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks, which the API answers with 404 so far.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -45,7 +45,7 @@ End-to-end check, in a real browser against the running stack, in this order:
 2. `pnpm exec playwright install chromium` downloads the browser, once per machine and again after a Playwright version change.
    It is a network call to a host that is not `localhost`, so ask first.
 3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
-   It removes the mock operator's payments.
+   It removes the mock operator's payments, reads `docker compose logs`, and waits about 50 s for webhook retries.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
@@ -53,7 +53,8 @@ A failed run leaves its details in `test-results/`, which git ignores.
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.
 - `curl "http://localhost:3001/payments?reference=demo-topup-1"` lists it.
-- `curl -X POST http://localhost:3001/reset` removes every payment.
+- `curl -X POST http://localhost:3001/reset` removes every payment and cancels waiting webhooks.
+- `docker compose logs operator` shows each webhook attempt of a new payment.
 
 Data and logs:
 - `pnpm run db:reset` restores the seed data of the demo database and removes the mock operator's payments, so ask first.
