@@ -25,7 +25,9 @@ The user needs it to say which export file belongs to which agent.
 
 ## Done
 
-- The `api` category is complete on `feat/api` and pushed, and not merged: T08, T09, T10 and T11 are `done`.
+- The `api` category is complete and merged into `main` by pull request 3: T08, T09, T10 and T11 are `done`.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/3
+  The rule that the user merges still holds.
 - T08 creates top-ups, `5a20af5`.
   T09 receives signed webhooks and credits once, `81619aa`.
   T10 pays orders from the balance, `bde8227`.
@@ -52,14 +54,12 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. The user merges `feat/api`, or says to.
-2. Run the loop for `reconciliation`, T12 then T13, on `feat/reconciliation`, when the user asks.
-   Create it from `main` after the merge, because it needs the `api` code.
-3. Read "From T05 and T29", "From T07" and "From T08" in [minor-findings.md](minor-findings.md) before T12 is detailed.
+1. Run the loop for `reconciliation`, T12 then T13, on `feat/reconciliation` created from `main`, when the user asks.
+2. Read "From T05 and T29", "From T07" and "From T08" in [minor-findings.md](minor-findings.md) before T12 is detailed.
    T12 has to add the reconciliation test for a top-up left `pending` by a 503.
-4. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
+3. Before T30 is detailed, decide how the page gets the shop items and prices: no endpoint or task gives them.
    The main chat suggested a small `GET /catalog` in T30.
-5. Read the planner's note below before T30 and T31 are detailed.
+4. Read the planner's note below before T30 and T31 are detailed.
 
 The behaviors of T30 and T31 are short, and `docs/product.md` still requires what they no longer name: the $50 example, "Adding...", one top-up on a double click, the header balance, "Paying..." and newest first.
 The planner judged T30 large for one round.
