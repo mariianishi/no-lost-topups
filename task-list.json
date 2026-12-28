@@ -95,8 +95,8 @@
       ]
     },
     "depends_on": ["T02"],
-    "state": "planned",
-    "evidence": ""
+    "state": "done",
+    "evidence": "Stage 1: `pnpm install --frozen-lockfile`, `pnpm run build`, `typecheck`, `lint` and `format:check` clean with no warnings, `./scripts/check-task-list.sh` valid, the debug-code and tracked .env greps print nothing, and the grep of acceptance item 5 prints only the insert and the sum in `apps/api/src/db/ledger.ts`.\nStage 2: `pnpm exec vitest run --project database apps/api/src/db/ledger.db.test.ts --reporter=verbose` 32 passed, 0 skipped. `pnpm test` twice: 379/379 each, 0 skipped.\nStage 3: `./init.sh` Ready on the existing volume, four services healthy, `curl -i http://localhost:3000/health` 200. On `store` and `store_test`: migrations 0001 and 0002 listed, both composite keys and both stored generated columns as expected. `count(*) from ledger_entry` on `store` is 0. Browser test n/a: Playwright is not set up yet (T04) and no endpoint uses the ledger."
   },
   {
     "id": "T04",

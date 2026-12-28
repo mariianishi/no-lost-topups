@@ -123,16 +123,25 @@ Decision:
 Why: one command gives the same stack on every machine, and a migration runner of this size needs no dependency.
 Rejected: a migration tool or an ORM, a separate web server image for the web app.
 
-## 2026-12-26 Schema assumptions
+## Updated 2026-12-28: Schema assumptions
 Decision:
 - Amounts are `integer` cents, so one row holds at most 2147483647.
 - Top-up and order ids are UUIDs, the demo buyer is id 1, and the catalog ids are `headphones`, `keyboard` and `phone-case`.
 - A top-up ledger entry requires `source`, and a payment entry has none.
 - `reconciliation_run_id` is set exactly when `source` is `reconciliation`.
 - A webhook event requires `event_id`, and its `payload` is text.
+- A ledger entry has the buyer and amount of its top-up or order, and only a confirmed top-up or a paid order has one.
+  Two composite foreign keys hold this, with the generated columns `order.debit_cents` and `ledger_entry.cause_status`.
+  So the status, buyer and amount of a row with an entry cannot change.
 
 Why: the database itself refuses as many forbidden states as these constraints express.
-It does not check that a ledger entry has the amount and buyer of its top-up or order, or that the order is paid, so the code that writes the ledger must.
+The database leaves this to code:
+- a confirmed top-up or paid order that has no entry
+- a balance below zero, which the order payment prevents with its buyer lock and funds check
+- a true `source` and reconciliation run, since only the existence of a named run is checked
+- the other columns of a credited top-up, such as `status_reason`
+- anything `store_owner` or `postgres` changes, since they can update or delete entries and drop the constraints
+Rejected: checking the match only in code, which one bug could skip.
 
 ## 2026-12-26 Database URLs that are refused
 Decision: a database URL starts with `postgres://` or `postgresql://`, and has no `@` after its host part.

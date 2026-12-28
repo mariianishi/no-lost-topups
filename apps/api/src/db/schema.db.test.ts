@@ -94,7 +94,7 @@ test('the seed holds one buyer and the three items, and no other row', async () 
 
 describe('the database refuses', () => {
   test('a second ledger entry for one top-up', async () => {
-    const topupId = await insertTopup();
+    const topupId = await insertTopup({ status: 'confirmed' });
     await insertLedgerEntry(credit(topupId));
 
     await expect(insertLedgerEntry(credit(topupId))).rejects.toMatchObject({
@@ -204,7 +204,7 @@ describe('the database refuses', () => {
 });
 
 test('a recovered credit is stored with its reconciliation run', async () => {
-  const topupId = await insertTopup();
+  const topupId = await insertTopup({ status: 'confirmed' });
   const [run] = await sql<{ id: string }[]>`
     insert into reconciliation_run (trigger) values ('manual') returning id
   `;

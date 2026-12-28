@@ -52,8 +52,8 @@ Flows:
 - buyer: id
 - catalog_item: id, name, price_cents (seed data)
 - topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or null), operator_operation_id (unique, set once the operator creates the payment), idempotency_key (unique), created_at
-- order: id, buyer_id, catalog_item_id, amount_cents, status (paid, rejected), idempotency_key (unique), created_at
-- ledger_entry: id, buyer_id, kind (topup, order_payment), amount_cents (signed), topup_id or order_id, source (webhook, reconciliation), reconciliation_run_id (for reconciliation entries), created_at
+- order: id, buyer_id, catalog_item_id, amount_cents, debit_cents (generated and stored, minus amount_cents), status (paid, rejected), idempotency_key (unique), created_at
+- ledger_entry: id, buyer_id, kind (topup, order_payment), amount_cents (signed), topup_id or order_id, cause_status (generated and stored: confirmed for a top-up entry, paid for a payment entry), source (webhook, reconciliation), reconciliation_run_id (for reconciliation entries), created_at
 - webhook_event: id, event_id (unique), operator_operation_id, received_at, payload, processing_state (pending, processed, invalid, stuck), attempts, last_error, next_attempt_at, processed_at (empty until processed)
 - reconciliation_run: id, trigger (manual, periodic), started_at, finished_at, recovered_count
 
@@ -63,6 +63,16 @@ So a top-up is credited once and an order is debited once.
 Rejected orders have no ledger entry.
 The ledger holds only money movements.
 A rejected order exists only in the order table, and History lists it from there with its status.
+
+Two composite foreign keys hold each entry to its cause:
+- `(topup_id, buyer_id, amount_cents, cause_status)` references `topup (id, buyer_id, amount_cents, status)`.
+- `(order_id, buyer_id, amount_cents, cause_status)` references `order (id, buyer_id, debit_cents, status)`.
+
+So an entry has the buyer and amount of its top-up or order, only a confirmed top-up or a paid order has one, and the status, amount and buyer of a row with an entry cannot change.
+The keys are checked at once, so a transaction first confirms the top-up or inserts the paid order, and then appends the entry.
+`getBalance` and `appendLedgerEntry` are in `apps/api/src/db/ledger.ts`.
+A caller of `appendLedgerEntry` rolls its transaction back on an error, because a refused check leaves the transaction usable.
+See "Schema assumptions" in decisions/stack-and-tooling.md for what the database leaves to code.
 
 ## Trust rules
 The webhook handler and reconciliation share one function that decides whether operator data is credited.
@@ -120,7 +130,7 @@ The guardrails below are cheap habits for the first version, so that phase does 
    - No call to the operator or any other service while a lock is held.
    - Payments lock the buyer row, so they run one after another per buyer, and each must finish in milliseconds.
 2. Balance behind two functions
-   - Every balance read goes through getBalance(buyer), which accepts an optional transaction, so the payment check reads the balance inside the lock.
+   - Every balance read goes through getBalance(sql, buyer), where sql is the pool or the caller's transaction, so the payment check reads the balance inside the lock.
    - Every ledger insert goes through appendLedgerEntry(...), the only place that writes ledger rows.
    - Today getBalance runs SUM(amount_cents) over the ledger.
    - If summing becomes slow, add buyer.balance_cents.

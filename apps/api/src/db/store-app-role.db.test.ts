@@ -62,8 +62,8 @@ test('the app reads every table, and inserts and updates the rows of the store',
   await app`insert into buyer (id) values (2)`;
   await app`insert into catalog_item (id, name, price_cents) values ('cable', 'Cable', 500)`;
   const [topup] = await app<{ id: string }[]>`
-    insert into topup (buyer_id, amount_cents, idempotency_key)
-    values (${DEMO_BUYER_ID}, 5000, 'app-topup') returning id
+    insert into topup (buyer_id, amount_cents, status, idempotency_key)
+    values (${DEMO_BUYER_ID}, 5000, 'confirmed', 'app-topup') returning id
   `;
   const [order] = await app<{ id: string }[]>`
     insert into "order" (buyer_id, catalog_item_id, amount_cents, status, idempotency_key)
@@ -87,7 +87,8 @@ test('the app reads every table, and inserts and updates the rows of the store',
     app`update buyer set id = 3 where id = 2`,
     app`update catalog_item set price_cents = 600 where id = 'cable'`,
     app`update topup set status = 'confirmed' where id = ${topup!.id}`,
-    app`update "order" set status = 'rejected' where id = ${order!.id}`,
+    // Not its status, which its ledger entry holds it to.
+    app`update "order" set catalog_item_id = 'keyboard' where id = ${order!.id}`,
     app`update reconciliation_run set recovered_count = 1 where id = ${run!.id}`,
     app`update webhook_event set attempts = 1 where event_id = 'app-event'`,
   ];
