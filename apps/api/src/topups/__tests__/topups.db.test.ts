@@ -8,6 +8,7 @@ import type { Database } from "../../db/connection.js";
 import { resetDatabase } from "../../db/reset.js";
 import { DEMO_BUYER_ID } from "../../db/seed.js";
 import { connectAsApp, connectAsOwner } from "../../db/test-support/test-database.js";
+import { SETTINGS } from "../../webhooks/test-support/webhook-fixtures.js";
 
 // The app runs as store_app. The owner empties the tables, and sets what a test needs to find.
 let sql: Database;
@@ -92,7 +93,7 @@ afterAll(async () => {
 
 /** Sends POST /topups to an app of its own. A string is sent as it is, anything else as JSON. */
 async function post(body: unknown, options: Partial<AppOptions> = {}) {
-    const app = createApp({ database: sql, operatorUrl, ...options });
+    const app = createApp({ database: sql, operatorUrl, webhook: SETTINGS, ...options });
     const response = await app.request("/topups", {
         method: "POST",
         headers: { "content-type": "application/json" },

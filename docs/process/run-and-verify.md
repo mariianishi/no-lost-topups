@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API answers a health check and `POST /topups`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks, which the API answers with 404 so far.
+The API answers a health check, `POST /topups` and `POST /webhooks`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -46,7 +46,9 @@ End-to-end check, in a real browser against the running stack, in this order:
    It is a network call to a host that is not `localhost`, so ask first.
 3. `pnpm run test:e2e` runs the tests in `e2e/` in Chromium at 1366 x 768, one at a time.
    It removes the mock operator's payments, resets its scenario, reads `docker compose logs`, and waits for webhook delays and retries, for over a minute.
-   It leaves pending top-ups in the demo database `store`, which `pnpm run db:reset` removes.
+   It stops and starts the `api` service, and if the run is killed meanwhile, `./init.sh` starts it again.
+   It signs webhooks with the placeholder secret of `.env.example`, so the stack must use that one.
+   It leaves top-ups, ledger entries and webhook events in the demo database `store`, which `pnpm run db:reset` removes.
    `pnpm test` does not include them.
 
 A failed run leaves its details in `test-results/`, which git ignores.
@@ -54,6 +56,9 @@ A failed run leaves its details in `test-results/`, which git ignores.
 Store API, by hand:
 - `curl -H 'content-type: application/json' -d '{"amount_cents":5000,"idempotency_key":"demo-key-1"}' http://localhost:3000/topups` creates a pending top-up with its operator payment, and writes to `store`.
   The same command again returns that top-up with status 200.
+- `POST /webhooks` takes only events signed with `WEBHOOK_SECRET`.
+  The operator sends one for each new payment, and the top-up turns `confirmed` within a second under `deliver`.
+  `docker compose logs api` shows `webhook received` and `webhook processed`.
 
 Mock operator, by hand:
 - `curl -X POST -H 'content-type: application/json' -d '{"reference":"demo-topup-1","amount_cents":5000}' http://localhost:3001/payments` creates a payment.

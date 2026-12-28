@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { databaseUrl, operatorUrl } from "../config.js";
+import { databaseUrl, operatorUrl, webhookSettings } from "../config.js";
 
 const URL_ON_THE_HOST = "postgres://store_app:test-only%40pass@127.0.0.1:5434/store";
 
@@ -51,4 +51,81 @@ test.each<[string, NodeJS.ProcessEnv]>([
 
 test("OPERATOR_URL is the address of the operator", () => {
     expect(operatorUrl({ OPERATOR_URL: "http://127.0.0.1:4001" })).toBe("http://127.0.0.1:4001");
+});
+
+const WEBHOOK_DEFAULTS = {
+    secret: "test-only-webhook-secret",
+    toleranceSeconds: 300,
+    maxAttempts: 5,
+    retryDelaysMs: [1_000, 5_000, 30_000, 120_000, 600_000],
+    sweepIntervalMs: 1_000,
+};
+
+test.each<[string, NodeJS.ProcessEnv]>([
+    ["unset", {}],
+    [
+        "empty",
+        {
+            WEBHOOK_TOLERANCE_SECONDS: "",
+            WEBHOOK_PROCESS_MAX_ATTEMPTS: "",
+            WEBHOOK_PROCESS_RETRY_DELAYS_MS: "",
+            WEBHOOK_SWEEP_INTERVAL_MS: "",
+        },
+    ],
+])("%s webhook settings mean the defaults", (_name, env) => {
+    const settings = webhookSettings({ ...env, WEBHOOK_SECRET: "test-only-webhook-secret" });
+
+    expect(settings._unsafeUnwrap()).toEqual(WEBHOOK_DEFAULTS);
+});
+
+test("the webhook settings are read from the environment", () => {
+    const settings = webhookSettings({
+        WEBHOOK_SECRET: "test-only-other-secret",
+        WEBHOOK_TOLERANCE_SECONDS: "60",
+        WEBHOOK_PROCESS_MAX_ATTEMPTS: "3",
+        WEBHOOK_PROCESS_RETRY_DELAYS_MS: "0,250",
+        WEBHOOK_SWEEP_INTERVAL_MS: "500",
+    });
+
+    expect(settings._unsafeUnwrap()).toEqual({
+        secret: "test-only-other-secret",
+        toleranceSeconds: 60,
+        maxAttempts: 3,
+        retryDelaysMs: [0, 250],
+        sweepIntervalMs: 500,
+    });
+});
+
+test.each<[string, NodeJS.ProcessEnv]>([
+    ["a missing", {}],
+    ["an empty", { WEBHOOK_SECRET: "" }],
+])("%s WEBHOOK_SECRET is an error that names the variable", (_name, env) => {
+    expect(webhookSettings(env)._unsafeUnwrapErr().message).toBe("WEBHOOK_SECRET is not set, see .env.example");
+});
+
+// The whole message is fixed, so it holds nothing of the value that was refused.
+const EXPECTED: Record<string, string> = {
+    WEBHOOK_TOLERANCE_SECONDS: "a number of seconds from 1 to 2147483647",
+    WEBHOOK_PROCESS_MAX_ATTEMPTS: "a number of attempts from 1 to 2147483647",
+    WEBHOOK_PROCESS_RETRY_DELAYS_MS: "numbers of milliseconds with commas between them",
+    WEBHOOK_SWEEP_INTERVAL_MS: "a number of milliseconds from 1 to 2147483647",
+};
+
+test.each([
+    ["WEBHOOK_TOLERANCE_SECONDS", "0"],
+    ["WEBHOOK_TOLERANCE_SECONDS", "-300"],
+    ["WEBHOOK_TOLERANCE_SECONDS", "5m"],
+    ["WEBHOOK_PROCESS_MAX_ATTEMPTS", "0"],
+    ["WEBHOOK_PROCESS_MAX_ATTEMPTS", "1.5"],
+    ["WEBHOOK_PROCESS_MAX_ATTEMPTS", "2147483648"],
+    ["WEBHOOK_PROCESS_RETRY_DELAYS_MS", "1000,,5000"],
+    ["WEBHOOK_PROCESS_RETRY_DELAYS_MS", "1000;5000"],
+    ["WEBHOOK_PROCESS_RETRY_DELAYS_MS", "-1"],
+    ["WEBHOOK_SWEEP_INTERVAL_MS", "0"],
+    ["WEBHOOK_SWEEP_INTERVAL_MS", "2147483648"],
+    ["WEBHOOK_SWEEP_INTERVAL_MS", "1s"],
+])("a %s of %s is an error that names the variable and not the value", (name, value) => {
+    const settings = webhookSettings({ WEBHOOK_SECRET: "test-only-webhook-secret", [name]: value });
+
+    expect(settings._unsafeUnwrapErr().message).toBe(`${name} must be ${EXPECTED[name]}`);
 });

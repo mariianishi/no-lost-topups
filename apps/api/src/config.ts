@@ -1,10 +1,24 @@
 import { fileURLToPath } from "node:url";
-import { err, ok, type Result } from "neverthrow";
+import { type } from "arktype";
+import { err, ok, Result, safeTry } from "neverthrow";
 import { parseDatabaseUrl } from "./db/database-url.js";
 
 /** The settings of the API that are fixed in code. The functions below read the others. */
 const config = {
     port: 3000,
+    /** The one currency of the store. */
+    currency: "USD",
+    webhook: {
+        path: "/webhooks",
+        signatureHeader: "operator-signature",
+        defaultToleranceSeconds: 300,
+        defaultMaxAttempts: 5,
+        // The delay after each failed attempt. Past the end of the list the last one repeats.
+        defaultRetryDelaysMs: [1_000, 5_000, 30_000, 120_000, 600_000],
+        defaultSweepIntervalMs: 1_000,
+        /** How many due events one sweep reads. */
+        sweepBatchSize: 100,
+    },
     database: {
         poolSize: 10,
         // A stuck transaction makes the others fail fast instead of piling up.
@@ -32,6 +46,10 @@ const config = {
 } as const;
 
 export default config;
+
+// 2147483647 is the longest delay of a timer in Node, and the largest integer of a column.
+const positive = type("string.integer.parse").to("1 <= number.integer <= 2147483647");
+const delay = type("string.integer.parse").to("0 <= number.integer <= 2147483647");
 
 export function requireVariable(env: NodeJS.ProcessEnv, name: string): Result<string, Error> {
     const value = env[name];
@@ -63,4 +81,69 @@ export function databaseUrl(env: NodeJS.ProcessEnv): Result<string, Error> {
 
 export function operatorUrl(env: NodeJS.ProcessEnv): string {
     return env.OPERATOR_URL || config.operator.defaultUrl;
+}
+
+// The errors name the variable and never its value, which may be a secret.
+const invalid = (name: string, expected: string) => new Error(`${name} must be ${expected}`);
+
+// An unset variable and an empty one both mean the default.
+function positiveNumber(env: NodeJS.ProcessEnv, name: string, unset: number, unit: string): Result<number, Error> {
+    const text = env[name];
+    if (!text) return ok(unset);
+    const value = positive(text);
+    return value instanceof type.errors ? err(invalid(name, `a number of ${unit} from 1 to 2147483647`)) : ok(value);
+}
+
+function retryDelaysMs(env: NodeJS.ProcessEnv): Result<number[], Error> {
+    const name = "WEBHOOK_PROCESS_RETRY_DELAYS_MS";
+    const text = env[name];
+    if (!text) return ok([...config.webhook.defaultRetryDelaysMs]);
+    const parts = text.split(",").map((part) => {
+        const value = delay(part);
+        return value instanceof type.errors
+            ? err(invalid(name, "numbers of milliseconds with commas between them"))
+            : ok(value);
+    });
+    return Result.combine(parts);
+}
+
+/** How the store checks the signature of a webhook, and processes the saved events. */
+export function webhookSettings(env: NodeJS.ProcessEnv): Result<WebhookSettings, Error> {
+    const { defaultToleranceSeconds, defaultMaxAttempts, defaultSweepIntervalMs } = config.webhook;
+    return safeTry(function* () {
+        return ok({
+            secret: yield* requireVariable(env, "WEBHOOK_SECRET"),
+            toleranceSeconds: yield* positiveNumber(
+                env,
+                "WEBHOOK_TOLERANCE_SECONDS",
+                defaultToleranceSeconds,
+                "seconds",
+            ),
+            maxAttempts: yield* positiveNumber(env, "WEBHOOK_PROCESS_MAX_ATTEMPTS", defaultMaxAttempts, "attempts"),
+            retryDelaysMs: yield* retryDelaysMs(env),
+            sweepIntervalMs: yield* positiveNumber(
+                env,
+                "WEBHOOK_SWEEP_INTERVAL_MS",
+                defaultSweepIntervalMs,
+                "milliseconds",
+            ),
+        });
+    });
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Types
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export interface WebhookSettings {
+    /** Shared with the operator, which signs its webhooks with it. */
+    secret: string;
+    /** How far from the clock of the store the signing time of a webhook may be. */
+    toleranceSeconds: number;
+    /** After this many failed attempts to process an event, it is stuck. */
+    maxAttempts: number;
+    /** The wait after each failed attempt. */
+    retryDelaysMs: number[];
+    /** The wait between the end of one sweep for due events and the start of the next. */
+    sweepIntervalMs: number;
 }

@@ -41,3 +41,50 @@ Known limitations:
 Decision: Compose passes `DATABASE_URL` from `.env`, and `DATABASE_SERVER` replaces its host and port inside the network.
 Why: no password goes into `docker-compose.yml`, and an existing `.env` needs no change.
 Rejected: a fallback URL with the placeholder password in Compose, a new required variable in `.env`.
+
+## 2026-12-28 Answers of the webhook endpoint
+Decision:
+- `POST /webhooks` answers 200 `{"received":true}` for a new event and for a repeated one.
+- A bad or stale signature gets 401 `{"error":"invalid_signature"}`, and nothing is saved.
+- An error of the store gets 500 `{"error":"internal_error"}`.
+- A signature is valid for 300 s.
+- The signature header must be exactly `t=<digits>,v1=<64 lower-case hex>`.
+
+Why: the operator stops sending on a 200 and tries again on anything else.
+
+## 2026-12-28 Which webhook events are readable
+Decision:
+- A readable event has `event_id`, `payment.id`, a reference, a positive whole `amount_cents`, a currency, and the status `processing`, `succeeded` or `failed`.
+- `event_id` and `payment.id` are readable only at 1 to 200 characters, well-formed and without NUL.
+- An amount above 2147483647 or a lower-case currency makes the event unreadable.
+- Extra fields are ignored.
+- A signed event that is not readable is saved as `invalid` and gets 200.
+- A signed body with no readable `event_id` is saved under `sha256:<hash of the body>`.
+- A reference that is not a UUID matches no top-up of the store.
+- The body is stored as UTF-8 text, with each NUL replaced by U+FFFD, so a body that is not UTF-8 is not kept byte for byte.
+- `webhook_event.operator_operation_id` is set only for a readable event.
+
+Why: the same bytes would arrive again, so an error answer only repeats them, and the saved row keeps them for a person to look at.
+Rejected: 400 with nothing saved.
+
+## 2026-12-28 Processing a webhook event
+Decision:
+- When the amount and the currency both differ from the top-up, the reason is `currency_mismatch`.
+- An event saves `operator_operation_id` on a matching `pending` top-up that has none.
+- When the payment id of an event differs from the recorded one, or is recorded on another top-up, nothing changes, a warning is logged, and the event is marked `processed`.
+- Processing is tried 5 times in total, counting the immediate attempt, 1, 5, 30 and 120 s apart, and then the event is `stuck`.
+  A higher attempt limit uses 600 s next, and past the end of the list the last delay repeats.
+- A sweep for events that are due runs every 1 s, reads at most 100 of them, and processes them one after another.
+- When the processing transaction itself fails, the attempt is recorded in a second transaction, and counts like any other.
+  When the database cannot be reached, that write fails too, and nothing is counted.
+
+Why: a wrong currency makes the amount meaningless, and an event that cannot succeed must not be tried forever.
+An outage of the database must not turn good events `stuck`.
+
+Known limitation: an event whose failure cannot be recorded either is tried again on each sweep.
+
+## 2026-12-28 The webhook secret
+Decision: the API does not start without `WEBHOOK_SECRET`.
+Compose gives the `api` service the same local placeholder as the `operator` service.
+Why: without the secret no webhook can be checked, and the stack must start with an existing `.env`.
+Rejected: starting and answering every webhook with 401.

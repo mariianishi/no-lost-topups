@@ -28,6 +28,14 @@ services:
       DATABASE_URL: ${DATABASE_URL:?is not set, see .env.example}
       DATABASE_SERVER: postgres:5432
       OPERATOR_URL: http://operator:3001
+      # The secret that the operator signs its webhooks with, and how the events are processed,
+      # see .env.example. The fallbacks let an .env without these variables work. The API has
+      # defaults of its own for the empty ones.
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-only-webhook-secret}
+      WEBHOOK_TOLERANCE_SECONDS: ${WEBHOOK_TOLERANCE_SECONDS:-}
+      WEBHOOK_PROCESS_MAX_ATTEMPTS: ${WEBHOOK_PROCESS_MAX_ATTEMPTS:-}
+      WEBHOOK_PROCESS_RETRY_DELAYS_MS: ${WEBHOOK_PROCESS_RETRY_DELAYS_MS:-}
+      WEBHOOK_SWEEP_INTERVAL_MS: ${WEBHOOK_SWEEP_INTERVAL_MS:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

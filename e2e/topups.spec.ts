@@ -1,25 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { API, paymentsOf, resetOperator, setScenario, type Topup } from "./support.js";
 
 // The store API and the operator of the Compose stack. The top-ups stay in the demo database.
 
-const OPERATOR = "http://127.0.0.1:3001";
+test.use({ baseURL: API });
 
-test.use({ baseURL: "http://127.0.0.1:3000" });
-
-// Removes the payments made here, and cancels the webhooks that are still being retried.
-test.afterEach(async ({ request }) => {
-    expect((await request.post(`${OPERATOR}/reset`)).status()).toBe(204);
+// Without a webhook, which would confirm the top-up while the test still expects it pending.
+test.beforeEach(async ({ request }) => {
+    await setScenario(request, "drop");
 });
 
-async function paymentsOf(request: APIRequestContext, reference: string) {
-    const response = await request.get(`${OPERATOR}/payments?reference=${reference}`);
-    expect(response.status()).toBe(200);
-    const { payments } = (await response.json()) as {
-        payments: { id: string; reference: string; amount_cents: number }[];
-    };
-    return payments;
-}
+test.afterEach(async ({ request }) => {
+    await resetOperator(request);
+});
 
 test("POST /topups makes a pending top-up with one operator payment, once per key", async ({ request }) => {
     const data = { amount_cents: 5000, idempotency_key: randomUUID() };
@@ -51,16 +45,3 @@ test("POST /topups makes a pending top-up with one operator payment, once per ke
     expect(conflict.status()).toBe(409);
     expect(await conflict.json()).toEqual({ error: "idempotency_key_conflict" });
 });
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Types
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-interface Topup {
-    id: string;
-    amount_cents: number;
-    status: string;
-    status_reason: string | null;
-    operator_operation_id: string | null;
-    created_at: string;
-}
