@@ -44,7 +44,7 @@ The user needs it to say which export file belongs to which agent.
 No task is `active` or `in_review`.
 
 The stack of this project was left running, and the demo data is reset.
-Temporary files are left in `/private/tmp/claude-501/s/709146424060/scratchpad/`, because `rm` is not on the allow list: lists of test names and `t08-build.log`.
+The temporary files of this session are deleted, with the user's approval.
 
 Left outside the repository by an earlier session, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
