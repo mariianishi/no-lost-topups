@@ -1,5 +1,6 @@
 // POST /topups: saves a pending top-up, and then creates its payment at the operator.
 import { logger } from "@no-lost-topups/shared/logger";
+import { paymentFields } from "@no-lost-topups/shared/schemas";
 import { type } from "arktype";
 import { Hono } from "hono";
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
@@ -17,7 +18,7 @@ const idempotencyKey = type("1 <= string <= 200").narrow(
 const createTopupBody = type({
     // A field that the store does not read, such as a currency, is refused and not ignored.
     "+": "reject",
-    amount_cents: "1 <= number.integer <= 2147483647",
+    amount_cents: paymentFields.amountCents,
     idempotency_key: idempotencyKey,
 });
 

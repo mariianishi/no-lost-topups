@@ -1,5 +1,6 @@
 // The payments of the mock operator. They live in memory only, so a restart loses them.
 import { randomUUID } from "node:crypto";
+import type { PaymentStatus } from "@no-lost-topups/shared/schemas";
 import { err, ok, type Result } from "neverthrow";
 
 // A cursor is opaque to the caller. It holds the position of the last payment of a page.
@@ -90,8 +91,6 @@ export function createPaymentStore(now: () => Date): PaymentStore {
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Types
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-export type PaymentStatus = "processing" | "succeeded" | "failed";
 
 export interface Payment {
     id: string;

@@ -1,14 +1,12 @@
 // What the mock operator accepts: one schema for each request body and query string.
+import { paymentFields } from "@no-lost-topups/shared/schemas";
 import { type } from "arktype";
 import { err, ok, ResultAsync, type Result } from "neverthrow";
 import { decodeCursor } from "./payments/store.js";
 
-// The store keeps an amount as a Postgres integer, so no larger one can be a top-up.
-const amountCents = type("1 <= number.integer <= 2147483647");
-
 export const createPaymentBody = type({
-    reference: "string >= 1",
-    amount_cents: amountCents,
+    reference: paymentFields.reference,
+    amount_cents: paymentFields.amountCents,
 });
 
 /** How the operator treats the payments made from now on. */
@@ -23,9 +21,9 @@ export const scenarioBody = type({
 /** What a test control changes in a payment: at least one of these, and nothing else. */
 export const changePaymentBody = type({
     "+": "reject",
-    "status?": "'processing' | 'succeeded' | 'failed'",
-    "amount_cents?": amountCents,
-    "currency?": /^[A-Z]{3}$/,
+    "status?": paymentFields.status,
+    "amount_cents?": paymentFields.amountCents,
+    "currency?": paymentFields.currency,
 }).narrow((changes, context) => Object.keys(changes).length > 0 || context.mustBe("a change"));
 
 // With a time zone, because a time without one would be read in the zone of this machine.
@@ -34,7 +32,7 @@ const timestamp = type(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d
 );
 
 export const listPaymentsQuery = type({
-    "reference?": "string >= 1",
+    "reference?": paymentFields.reference,
     "since?": timestamp,
     "limit?": type("string.integer.parse").to("1 <= number.integer <= 100"),
     "cursor?": type("string").pipe((cursor, context) =>

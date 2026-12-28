@@ -8,6 +8,11 @@
       "@no-lost-topups/source": "./src/logger.ts",
       "types": "./dist/logger.d.ts",
       "default": "./dist/logger.js"
+    },
+    "./schemas": {
+      "@no-lost-topups/source": "./src/schemas.ts",
+      "types": "./dist/schemas.d.ts",
+      "default": "./dist/schemas.js"
     }
   },
   "scripts": {
@@ -15,6 +20,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "arktype": "catalog:",
     "winston": "^3.19.0"
   },
   "devDependencies": {
