@@ -22,14 +22,16 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-29 20:35
+2026-12-29 20:45
 
 ## Done
 
 - The `delivery` loop: T21, the README.
   It reached `main` with T34 in PR 8 (`8386457`).
 - On `fix/flaky-e2e`, from `main`: T35 cancelled, and the README now says the end-to-end tests end with `45 passed` (`e436d04`).
-- At the end of the session, build, typecheck, lint, format check, 915 tests, 45 end-to-end tests, the task list check, the Markdown length check, the debug-code grep, the tracked env file grep and `./init.sh` passed.
+- At the user's request, the README got section 10, "What I would do differently", in the user's words.
+  Its load table moved to `docs/load-results.md`, to stay within 150 lines.
+- Before that last README change, build, typecheck, lint, format check, 915 tests, 45 end-to-end tests, the task list check, the Markdown length check, the debug-code grep, the tracked env file grep and `./init.sh` passed.
 
 ## In Progress
 
@@ -47,9 +49,8 @@ Left by earlier sessions, for the user to delete, and not checked again:
 
 ## Next Steps
 
-1. The user merges `fix/flaky-e2e`.
-2. The user checks that reviewers can access the repository, and attaches the export of the AI sessions.
-3. No planned task is left in `task-list.json`.
+1. The user checks that reviewers can access the repository, and attaches the export of the AI sessions.
+2. No planned task is left in `task-list.json`.
 
 ## Minor Findings
 
@@ -68,6 +69,7 @@ No deadline date is written in the docs.
 Decided by the user in this session:
 - Cancel T35, the fix of the two flaky tests, and finish.
   Do not plan it again without asking.
+- Push `fix/flaky-e2e`, open a PR for it and merge it.
 
 To know:
 - At 20:24 the whole stack, Postgres included, was recreated during an end-to-end run, not by this session's commands.
