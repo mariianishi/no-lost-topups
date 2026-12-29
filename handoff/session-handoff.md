@@ -43,8 +43,7 @@ No task is `active` or `in_review`.
 The stack was left running with the periodic reconciliation on, and the demo data was reset by the evaluator.
 It adds an empty run every 30 s.
 
-Temporary files of this session, outside the repository, waiting for the user's yes to delete:
-- `e-*.png`, `f-empty.png` and `peer-handoff-points.md` in `/private/tmp/claude-501/s/918624606568/scratchpad/`
+No temporary file of this session is left, the user approved deleting them.
 
 Left by earlier sessions, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
