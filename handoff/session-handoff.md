@@ -36,11 +36,10 @@ The user needs it to say which export file belongs to which agent.
 No task is `active` or `in_review`.
 
 The stack was left running with the periodic reconciliation on.
-The demo database holds the data of the end-to-end runs, because the reset needs the user's yes.
+The demo data was reset at the end, with the user's yes.
 
-Temporary files of this session, outside the repository, waiting for the user's yes to delete.
-They are the unfinished and unchecked changes of T35:
-- `t35-unfinished.patch`, `t35-fixtures.ts`, `t35-retry-delays.ts` and `t35-retry-delays.spec.ts` in `/private/tmp/claude-501/s/709146424060/scratchpad/`
+No temporary file of this session is left.
+The unfinished changes of T35 were deleted with the user's yes.
 
 Left by earlier sessions, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
