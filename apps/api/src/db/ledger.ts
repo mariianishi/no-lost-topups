@@ -1,4 +1,5 @@
-// The only module that writes ledger rows or sums them, so the balance has one definition.
+// The only module that writes ledger rows or the stored balance. The ledger is the source of truth,
+// and buyer.balance_cents is a copy of what the entries of the buyer add up to.
 import { err, ok, ResultAsync, type Result } from "neverthrow";
 import type { Database, Transaction } from "./connection.js";
 import { wrapError } from "./errors.js";
@@ -48,8 +49,16 @@ async function insertEntry(tx: Transaction, entry: NewLedgerEntry): Promise<void
 }
 
 /**
- * Adds one entry to the ledger, in the transaction of the caller, after the caller has set the
- * top-up to confirmed or inserted the order as paid in it.
+ * Adds the amount of the entry to the stored balance. It locks the row of the buyer until the
+ * transaction ends, and adds to what the last commit left there, not to a value read before.
+ */
+async function addToBalance(tx: Transaction, { buyerId, amountCents }: NewLedgerEntry): Promise<void> {
+    await tx /* sql */ `update buyer set balance_cents = balance_cents + ${amountCents} where id = ${buyerId}`;
+}
+
+/**
+ * Adds one entry to the ledger and its amount to the stored balance, in the transaction of the
+ * caller, after the caller has set the top-up to confirmed or inserted the order as paid in it.
  *
  * The caller must roll the transaction back on an error. A refused check leaves the transaction
  * usable, so a commit would keep the status without its entry. A second entry for one top-up or
@@ -57,22 +66,26 @@ async function insertEntry(tx: Transaction, entry: NewLedgerEntry): Promise<void
  */
 export function appendLedgerEntry(tx: Transaction, entry: NewLedgerEntry): ResultAsync<void, Error> {
     const failed = wrapError("Cannot append the ledger entry");
-    return ResultAsync.fromPromise(readCause(tx, entry), failed)
-        .andThen((row) => checkCause(entry, row))
-        .andThen(() => ResultAsync.fromPromise(insertEntry(tx, entry), failed));
+    return (
+        ResultAsync.fromPromise(readCause(tx, entry), failed)
+            .andThen((row) => checkCause(entry, row))
+            .andThen(() => ResultAsync.fromPromise(insertEntry(tx, entry), failed))
+            // After the insert, so the row of the buyer is not locked while the entry is written.
+            .andThen(() => ResultAsync.fromPromise(addToBalance(tx, entry), failed))
+    );
 }
 
 /**
- * The balance of a buyer in cents, which is the sum of their ledger entries. With a transaction it
- * reads inside it, so it sees what the transaction has written and not committed.
+ * The balance of a buyer in cents, and 0 for an unknown buyer. With a transaction it reads inside
+ * it, so it sees what the transaction has written and not committed.
  */
 export function getBalance(sql: Database | Transaction, buyerId: number): ResultAsync<number, Error> {
     const read = async () => {
-        // The sum is a bigint, which the driver returns as text.
-        const [row] = await sql<{ balance: string }[]> /* sql */ `
-      select coalesce(sum(amount_cents), 0) as balance from ledger_entry where buyer_id = ${buyerId}
+        // The column is a bigint, which the driver returns as text.
+        const [row] = await sql<{ balance_cents: string }[]> /* sql */ `
+      select balance_cents from buyer where id = ${buyerId}
     `;
-        return Number(row!.balance);
+        return Number(row?.balance_cents ?? 0);
     };
     return ResultAsync.fromPromise(read(), wrapError("Cannot read the balance"));
 }

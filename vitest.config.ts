@@ -19,7 +19,12 @@ export default defineConfig({
                 test: {
                     name: "unit",
                     // Sources only, so compiled copies in dist never run a second time.
-                    include: ["apps/*/src/**/*.test.ts", "packages/*/src/**/*.test.ts", ".claude/hooks/**/*.test.mjs"],
+                    include: [
+                        "apps/*/src/**/*.test.ts",
+                        "packages/*/src/**/*.test.ts",
+                        "load/**/*.test.ts",
+                        ".claude/hooks/**/*.test.mjs",
+                    ],
                     exclude: [DATABASE_TESTS],
                 },
             },

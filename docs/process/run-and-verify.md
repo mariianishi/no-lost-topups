@@ -59,6 +59,19 @@ End-to-end check, in a real browser against the running stack, in this order:
 
 A failed run leaves its details in `test-results/`, which git ignores.
 
+Load check, the four load scenarios against the running stack, in this order:
+1. `./init.sh` starts the stack.
+   Close any page of the web app, because its history reads add noise to the measurements.
+2. `pnpm run db:reset` empties the demo database, so ask first.
+   Without it the load check stops before it writes anything.
+3. `pnpm exec playwright test --config playwright.load.config.ts` takes about 3 minutes.
+   It creates over 100,000 top-ups and ledger entries in `store` through the API and the mock operator, and signs webhooks with the placeholder secret of `.env.example`.
+   It prints MET or MISSED for each target, and last `load: <met> of 14 targets met`.
+   A missed target leaves the exit code 0.
+   A double credit, a negative balance, or a scenario that could not be measured makes it non-zero.
+   It switches the periodic reconciliation off and on again after, and leaves the scenario `deliver`, so after a killed run, run `./init.sh`.
+   `pnpm run db:reset` afterwards restores the demo data.
+
 Web page, by hand:
 - Open `http://localhost:5173/`, add money and pay for an item, which writes to `store`.
 - An agent drives it with `chrome-devtools-axi open http://localhost:5173/`, `snapshot` and `screenshot <absolute path>`.
@@ -111,6 +124,7 @@ The environment variables are listed in `.env.example`.
 `DATABASE_SERVER` stays empty on the host, and Compose sets it for the `api` service.
 A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
+A `store` database that has ledger entries and no `buyer.balance_cents` column gets it with `docker compose down`, which keeps the data, and then `./init.sh`, so that no old API writes an entry while the migration runs.
 
 When the README exists, this section links to it and does not repeat its commands.
 Keep `init.sh` and `.claude/settings.json` in line with what is written here.

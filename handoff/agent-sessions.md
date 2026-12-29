@@ -105,3 +105,12 @@ The `integration` loop, in the same main chat as the `web` session:
 - T18, planner (detail mode): `a8b292d2fb7259832`
 - T18, generator: `a6873a514466976fd`
 - T18, evaluator: `acb2e00aacf4a0859`
+
+The `load` loop, in the same main chat:
+
+- T19, planner (detail mode): `ad3eec008d4d82687`
+- T19, generator: `af721957fced9951a`
+- T19, evaluator: `a22f75bec4ee5af51`
+- T20, planner (detail mode): `a770eabcca49136b1`
+- T20, generator: `a679ec9f0daa5bd98`
+- T20, evaluator: `a27d2344a9850f03c`

@@ -5,5 +5,5 @@
     "lib": ["es2025", "dom"],
     "types": ["node"]
   },
-  "include": ["vitest.config.ts", "playwright.config.ts", "e2e/**/*.ts"]
+  "include": ["vitest.config.ts", "playwright.config.ts", "playwright.load.config.ts", "e2e/**/*.ts", "load/**/*.ts"]
 }

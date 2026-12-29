@@ -87,3 +87,19 @@ Why: a hand edit skips the ledger rules (append-only, one credit per top-up, one
 A fix in code or a migration is reviewed, tested, and repeatable.
 The read-only role enforces the rule in the database, so it does not depend on an agent following it.
 Rejected: letting agents patch data by hand in development (breaks the invariants and hides the cause), a rule with no database role behind it (it relies on an agent never making a mistake).
+
+## Updated 2026-12-29: A stored balance beside the ledger
+Decision: each buyer has a `balance_cents` column, and `appendLedgerEntry` updates it in the same transaction as the ledger entry.
+The ledger stays the source of truth, and the column is a copy of its sum.
+This changes the option rejected on 2026-12-23: the column does not replace the ledger.
+The migration fills the column for the rows that exist.
+There is no database rule against a negative balance, no trigger, and no job that repairs a difference.
+Why: each order added up the whole ledger under the buyer lock, and 50 orders at once missed the payment target of the load check.
+Rejected: a trigger, because `appendLedgerEntry` is already the only writer of ledger rows.
+
+## 2026-12-29 A credit waits for the lock of a payment
+Decision: a credit updates the buyer row, so it waits for the payments of that buyer, and a payment waits for it.
+Under a very long queue of payments a credit can fail on the lock timeout.
+A webhook event stays saved and is retried up to its limit of attempts, and a reconciliation run fails with `internal_error`.
+A transaction locks a top-up row before the buyer row, never after, so the two cannot deadlock.
+Why: the stored balance has to change in the same transaction as its entry.
