@@ -25,6 +25,26 @@ export function postRun(database: Database, operatorUrl: string, operatorTimeout
     return send(options, "/reconciliation/runs", {});
 }
 
+/** Asks for a top-up, whose payment the store creates at the operator. */
+export function postTopup(database: Database, operatorUrl: string, topup: unknown): Promise<Answer> {
+    const options = { database, operatorUrl, webhook: SETTINGS };
+    return send(options, "/topups", { body: JSON.stringify(topup) });
+}
+
+/** Asks to pay for an item from the balance. */
+export function postOrder(database: Database, order: unknown): Promise<Answer> {
+    // An order calls no operator.
+    const options = { database, operatorUrl: "http://127.0.0.1:1", webhook: SETTINGS };
+    return send(options, "/orders", { body: JSON.stringify(order) });
+}
+
+/** Reads the first page of the history. */
+export function getHistory(database: Database): Promise<Answer> {
+    // The history calls no operator.
+    const options = { database, operatorUrl: "http://127.0.0.1:1", webhook: SETTINGS };
+    return send(options, "/history", { method: "GET" });
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Types
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

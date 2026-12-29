@@ -90,3 +90,14 @@ Why: the held row makes every repeat a real collision, and with the row lock in 
 
 Rejected: a `test:headline` script, which needs a change of the permission settings.
 Rejected: a plain barrier in the test with delays only, where two paths overlap only by chance.
+
+## 2026-12-29 What T18 checks, and at which level
+Decision:
+- The two-buyer check is a database and app-level test, because the app has one buyer and no endpoint takes another.
+- The second buyer's history is read with the database query function.
+- The recovery and restart tests that exist count for T18, and no new ones are written.
+  Recovery in `pnpm test` loses the webhook through an operator error at creation, and not through a drop.
+  The restart test starts the app inside a test, and not a new container.
+- T18 changes nothing in the README, which the `delivery` task writes.
+
+Why: a second buyer in the app is not in scope, and a real restart with a saved unprocessed event needs a hand write to the demo database.
