@@ -72,3 +72,21 @@ The targets are for a demo on one machine, and are not a capacity promise.
 Decision: end-to-end tests that call the running stack may write to the demo database `store`, and `pnpm run db:reset` restores it afterwards.
 Why: Playwright runs against the real Compose stack, whose API uses `store`, and `store_app` cannot delete the rows.
 Rejected: a second API instance on `store_test` only for end-to-end tests, leaving the test rows in the demo data.
+
+## 2026-12-29 How the race checks of T17 are run
+Decision:
+- The one command of the headline check is `pnpm test headline-race`.
+- The test holds the top-up row until the webhook and the reconciliation run both wait for it, after random delays.
+- Each repeat also checks that a second ledger entry for the top-up is refused.
+  The unique constraint is never removed to show this.
+- The webhook and the reconciliation run each win at least once in the 100 repeats.
+- The summary line is `headline race: 100 runs, 0 double credits`.
+- The headline test also runs as part of `pnpm test`.
+- "Several times in a row" means three runs of the command, and one `pnpm test`.
+- Only the new tests get longer time limits, 120 s for the headline test and 30 s for the others.
+- T17 has no browser check, because it changes nothing in the app.
+
+Why: the held row makes every repeat a real collision, and with the row lock in place the race alone would not notice a missing unique constraint.
+
+Rejected: a `test:headline` script, which needs a change of the permission settings.
+Rejected: a plain barrier in the test with delays only, where two paths overlap only by chance.

@@ -5,6 +5,7 @@ import { getBalance } from "../../db/ledger.js";
 import { resetDatabase } from "../../db/reset.js";
 import { APP_ROLE } from "../../db/roles.js";
 import { DEMO_BUYER_ID } from "../../db/seed.js";
+import { waitingSessions } from "../../db/test-support/locks.js";
 import { connectAsApp, connectAsOwner } from "../../db/test-support/test-database.js";
 import { addTopup, logged, SETTINGS, silenceLogger } from "../../webhooks/test-support/webhook-fixtures.js";
 
@@ -85,22 +86,13 @@ async function lockBuyerRow(): Promise<() => Promise<void>> {
     };
 }
 
-/** How many sessions of the test database wait for a lock that another one holds. */
-async function waitingSessions(): Promise<number> {
-    const [row] = await owner<{ count: number }[]> /* sql */ `
-    select count(*)::int as count from pg_stat_activity
-    where datname = current_database() and cardinality(pg_blocking_pids(pid)) > 0
-  `;
-    return row!.count;
-}
-
 /** Sends the requests while the buyer row is held, and lets it go once all of them wait. */
 async function postAtOnce(bodies: unknown[]) {
     const release = await lockBuyerRow();
     const responses = Promise.all(bodies.map(post));
     try {
         // Well within the lock timeout of the app.
-        await vi.waitFor(async () => expect(await waitingSessions()).toBe(bodies.length), {
+        await vi.waitFor(async () => expect(await waitingSessions(owner)).toBe(bodies.length), {
             timeout: 1_500,
             interval: 20,
         });

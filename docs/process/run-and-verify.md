@@ -39,6 +39,8 @@ Tests:
 - `pnpm test` runs the whole suite, unit and database tests, and needs Postgres from the stack.
 - `pnpm exec vitest run --project unit` runs the unit tests without Postgres.
 - `pnpm exec vitest run packages/shared/src/__tests__/logger.test.ts` runs a single test file.
+- `pnpm test headline-race` runs the headline check alone, 100 races of a late webhook and a reconciliation run on one top-up, and prints `headline race: 100 runs, 0 double credits`.
+  It needs Postgres from the stack, and `pnpm test` runs it too.
 
 End-to-end check, in a real browser against the running stack, in this order:
 1. `./init.sh` starts the stack.

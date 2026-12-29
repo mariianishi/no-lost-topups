@@ -6,6 +6,7 @@ import type { WebhookSettings } from "../../config.js";
 import type { Database } from "../../db/connection.js";
 import { appendLedgerEntry } from "../../db/ledger.js";
 import { DEMO_BUYER_ID } from "../../db/seed.js";
+import { holdLock } from "../../db/test-support/locks.js";
 
 export const SECRET = "test-only-webhook-secret";
 
@@ -96,20 +97,25 @@ export async function settled(sql: Database): Promise<void> {
     );
 }
 
+/**
+ * Every saved event, once each has been tried: it is no longer pending, or an attempt at it failed.
+ * So none is still being processed, and a failed one is returned for the test to show.
+ */
+export async function triedEvents(sql: Database): Promise<EventRow[]> {
+    return vi.waitFor(
+        async () => {
+            const rows = await eventRows(sql);
+            const untried = rows.filter((row) => row.processing_state === "pending" && row.attempts === 0);
+            expect(untried, "events that were not tried yet").toEqual([]);
+            return [...rows];
+        },
+        { timeout: 5_000, interval: 5 },
+    );
+}
+
 /** Keeps the row of the top-up locked until the returned function is called. */
-export async function lockTopupRow(sql: Database, id: string): Promise<() => Promise<void>> {
-    const locked = Promise.withResolvers<void>();
-    const released = Promise.withResolvers<void>();
-    const transaction = sql.begin(async (tx) => {
-        await tx /* sql */ `select 1 from topup where id = ${id} for update`;
-        locked.resolve();
-        await released.promise;
-    });
-    await locked.promise;
-    return async () => {
-        released.resolve();
-        await transaction;
-    };
+export function lockTopupRow(sql: Database, id: string): Promise<() => Promise<void>> {
+    return holdLock(sql, (tx) => tx /* sql */ `select 1 from topup where id = ${id} for update`);
 }
 
 /** Keeps the logger quiet, and records what is logged. */

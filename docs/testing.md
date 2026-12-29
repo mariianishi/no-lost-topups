@@ -24,3 +24,6 @@ Part of [architecture.md](architecture.md).
 - Mismatch: a wrong amount or currency leaves the top-up pending with its reason, and it is credited once the operator's data matches.
 - Not found: a top-up the operator does not know stays pending with not_found.
 - Final state: a contradicting event never changes a confirmed top-up.
+
+The headline check is `apps/api/src/__tests__/headline-race.db.test.ts`.
+The duplicate webhook, button versus timer and stale failed webhook races are in `apps/api/src/__tests__/race-checks.db.test.ts`.
