@@ -42,9 +42,7 @@ No task is `active` or `in_review`.
 The stack was left running with the periodic reconciliation on, and the demo data was reset.
 It adds an empty run every 30 s.
 
-Temporary files of this session that are left, and need the user's yes to delete:
-- the logs and `arch.sed` in `/private/tmp/claude-501/s/709146424060/scratchpad/`
-- the folder `/private/tmp/claude-501/s/709146424060/scratchpad/probe/`
+No temporary file of this session is left, the user approved deleting the last ones.
 
 Left outside the repository by an earlier session, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
