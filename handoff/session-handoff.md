@@ -26,12 +26,13 @@ The user needs it to say which export file belongs to which agent.
 
 ## Done
 
-- T34, on `refactor/history-and-summaries`, pushed, not merged.
+- `refactor/history-and-summaries` is merged into `main` by pull request 8 (`8386457`).
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/8
+- T34, on that branch.
   - `28e3a44`: History and the run list have a fixed height, one row per run, no sideways scroll, and the summaries are in category folders.
   - `docs: summarize the web category`: the web summary names T34.
 - T21, the README, was done by another session.
-  It is on `feat/delivery` (`e1c09fb`, `7f8164b`), pushed, not merged.
-- `refactor/history-and-summaries` was created from `feat/delivery`, so it holds the T21 commits too.
+  Its commits on `feat/delivery` (`e1c09fb`, `7f8164b`) reached `main` through pull request 8.
 - The T34 evaluator passed: build, typecheck, lint, format check, 915 tests, 45 end-to-end tests, and the two buyer specs three times.
 - At the end of the session, build, typecheck, lint, format check, 915 tests, the task list check, the Markdown length check, the debug-code grep, the tracked env file grep and `./init.sh` passed.
   The end-to-end tests were not run again, because no code changed after the evaluator.
@@ -51,8 +52,7 @@ Left by earlier sessions, for the user to delete, and not checked again:
 
 ## Next Steps
 
-1. The user merges.
-   `feat/delivery` first, or only `refactor/history-and-summaries`, which contains it.
+1. New work starts from `main`.
 2. Two end-to-end tests failed once, in a run of the `delivery` session at 18:50-18:57, before this session touched the stack.
    - `buyer-topup` "a slow double click on Add money adds one top-up": `page.goto` timed out.
    - `operator-webhooks` "sent 4 times and then given up": a gap of 7019 ms against a bound of 5000 ms, because the attempt to the stopped `api` took 5014 ms (`timeout`) instead of failing at once.

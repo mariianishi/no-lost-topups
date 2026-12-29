@@ -3,7 +3,7 @@
 Part of [session-handoff.md](session-handoff.md).
 
 Still valid from earlier sessions:
-- The user merges. The main chat merged pull requests 1 to 7, each because the user asked for that one.
+- The user merges. The main chat merged pull requests 1 to 8, each because the user asked for that one.
 - Pull request descriptions have no "Generated with Claude Code" line, and commits no agent co-author.
 - Summaries are in one folder per category, `docs/summaries/<category>/`, with the category summary next to its task summaries.
 - History and the run list have a fixed height and never scroll sideways, see `docs/decisions/product.md`.
