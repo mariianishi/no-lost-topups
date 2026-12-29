@@ -22,28 +22,26 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-29 20:00
+2026-12-29 20:45
 
 ## Done
 
-- T34, on `refactor/history-and-summaries`, pushed, not merged.
-  - `28e3a44`: History and the run list have a fixed height, one row per run, no sideways scroll, and the summaries are in category folders.
-  - `docs: summarize the web category`: the web summary names T34.
-- T21, the README, was done by another session.
-  It is on `feat/delivery` (`e1c09fb`, `7f8164b`), pushed, not merged.
-- `refactor/history-and-summaries` was created from `feat/delivery`, so it holds the T21 commits too.
-- The T34 evaluator passed: build, typecheck, lint, format check, 915 tests, 45 end-to-end tests, and the two buyer specs three times.
-- At the end of the session, build, typecheck, lint, format check, 915 tests, the task list check, the Markdown length check, the debug-code grep, the tracked env file grep and `./init.sh` passed.
-  The end-to-end tests were not run again, because no code changed after the evaluator.
+- The `delivery` loop: T21, the README.
+  It reached `main` with T34 in PR 8 (`8386457`).
+- On `fix/flaky-e2e`, from `main`: T35 cancelled, and the README now says the end-to-end tests end with `45 passed` (`e436d04`).
+- At the user's request, the README got section 10, "What I would do differently", in the user's words.
+  Its load table moved to `docs/load-results.md`, to stay within 150 lines.
+- Before that last README change, build, typecheck, lint, format check, 915 tests, 45 end-to-end tests, the task list check, the Markdown length check, the debug-code grep, the tracked env file grep and `./init.sh` passed.
 
 ## In Progress
 
 No task is `active` or `in_review`.
 
-The stack was left running with the periodic reconciliation on, and the demo data was reset by the evaluator.
-It adds an empty run every 30 s.
+The stack was left running with the periodic reconciliation on.
+The demo data was reset at the end, with the user's yes.
 
-No temporary file of this session is left, the user approved deleting them.
+No temporary file of this session is left.
+The unfinished changes of T35 were deleted with the user's yes.
 
 Left by earlier sessions, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
@@ -51,20 +49,13 @@ Left by earlier sessions, for the user to delete, and not checked again:
 
 ## Next Steps
 
-1. The user merges.
-   `feat/delivery` first, or only `refactor/history-and-summaries`, which contains it.
-2. Two end-to-end tests failed once, in a run of the `delivery` session at 18:50-18:57, before this session touched the stack.
-   - `buyer-topup` "a slow double click on Add money adds one top-up": `page.goto` timed out.
-   - `operator-webhooks` "sent 4 times and then given up": a gap of 7019 ms against a bound of 5000 ms, because the attempt to the stopped `api` took 5014 ms (`timeout`) instead of failing at once.
-   Both passed in the two full runs of T34.
-   Likely flaky, and no `bug` task was added.
-3. The user checks that reviewers can access the repository, and attaches the export of the AI sessions.
-4. No planned task is left in `task-list.json`.
+1. The user checks that reviewers can access the repository, and attaches the export of the AI sessions.
+2. No planned task is left in `task-list.json`.
 
 ## Minor Findings
 
 See [minor-findings.md](minor-findings.md) and [minor-findings-recent.md](minor-findings-recent.md).
-Two findings of T33 about the run list were removed, because T34 fixed them.
+The two flaky end-to-end tests are listed there.
 
 ## Agent Sessions
 
@@ -76,19 +67,17 @@ No blockers.
 No deadline date is written in the docs.
 
 Decided by the user in this session:
-- One task, T34, for both the page change and the summaries, although a task has one outcome.
-- A branch named `refactor/...`, not `feat/<category>`.
-- No horizontal scrollbar anywhere, added while T34 was being built.
-  A long run line is cut with "…" and shows in full on hover.
-- `git mv`, the push of the branch, and the change of `docs/decisions/product.md`.
-
-Chosen by the agents, for the user to change:
-- History 480px, the run list 210px, the right column 340px.
+- Cancel T35, the fix of the two flaky tests, and finish.
+  Do not plan it again without asking.
+- Push `fix/flaky-e2e`, open a PR for it and merge it.
 
 To know:
-- Two sessions shared this checkout and stack, and their runs overlapped from 18:59.
+- At 20:24 the whole stack, Postgres included, was recreated during an end-to-end run, not by this session's commands.
+  The run had 1 failure, and the next one passed 45 of 45.
+- Two sessions shared this checkout and stack earlier in the day.
   Use one checkout for each session, or check `ListAgents` before switching branches.
-- `git fetch` and `mkdir` were run by the main chat without asking, and neither is on the allow list.
+- `git fetch`, `mv` and `rm` were run by the main chat without asking, and none is on the allow list.
+  `mv` and `rm` took the files of the cancelled T35 out of `e2e/`.
 - A `store` database with entries from before T20 is upgraded with `docker compose down`, then `./init.sh`.
 - Edit `task-list.json` with the Edit tool, because `jq` changes its layout.
 - A Bash command that only mentions the env file in a text it writes can be refused by the deny rules.

@@ -72,7 +72,7 @@ pnpm run db:reset
   A broken safeguard shows as a failed test, not as a count above 0, because the database itself refuses a second credit.
 - Concurrency check, one test alone: `two orders at once on a balance for one give one paid and one rejected` passes.
   Two $80 orders arrive at the same time on a balance of $100.
-- End-to-end tests: they drive the running stack in Chromium, downloaded once per machine, and end with `41 passed`.
+- End-to-end tests: they drive the running stack in Chromium, downloaded once per machine, and end with `45 passed`.
   They take about 4 minutes and leave their data in `store`.
 - Load check: it takes about 3 minutes, needs the reset before it and no open web page, and ends with `load: <met> of 14 targets met`.
   A missed speed target still exits 0, but a double credit or a negative balance does not.
@@ -105,15 +105,7 @@ pnpm run db:reset
 - There is no review screen for a mismatch, and there are no refunds.
 
 Load, on one laptop: all 14 targets were met in three runs in a row, each from a reset database, with 100,000 top-ups.
-
-| Target | Three runs |
-| --- | --- |
-| 50 payments at once: 3 paid, 47 rejected, p95 under 300 ms | p95 69.8, 97.3, 97.4 ms |
-| Payment during a reconciliation run: p95 under twice idle, or under 20 ms | 3.3, 3.4, 3.6 ms (idle 1.9, 3.1, 2.6) |
-| Burst of 200 webhooks a second: p95 200 ms at most, credited once, backlog gone in 5 s | met |
-| Reconciliation run with 100 pending under 5 s, and history page p95 under 100 ms | met |
-
-The payment target during a run was changed after a miss (10.0 ms against idle 3.4 ms) by adding "or under 20 ms".
+One target was changed after a miss, see the numbers in [load results](docs/load-results.md).
 
 ## 8. If something fails
 ```sh
@@ -146,3 +138,9 @@ To upgrade a database that holds data, run `docker compose down`, which keeps th
 - When the scenario stops working, start with section 8, then `pnpm test`.
 - The AI agent sessions of the work are listed in [agent sessions](handoff/agent-sessions.md).
 - Stop the stack and keep the data with `docker compose down`.
+
+## 10. What I would do differently
+I ran one task at a time, which kept changes easy to review but was slow.
+Next time I would plan for parallel agents from the start: agree on API contracts first, split the work by module (API, operator, web), and give each agent its own worktree, database and ports.
+I would also keep the agent process lighter, with less time on harness safety rules and repeated evaluation.
+I have not tested whether this would have been faster.
