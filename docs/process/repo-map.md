@@ -3,6 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 ## Docs
+- `README.md`: how to run, try and test the project, its decisions and limitations, and what to check when it fails.
 - `docs/task.md`: the original assignment, in Russian.
   It is the source of the requirements.
   `docs/product.md` is our interpretation of it.

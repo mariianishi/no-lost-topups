@@ -134,3 +134,14 @@ Decision: payment p95 during the run is met when it is under twice its idle p95,
 Why: the stored balance made idle payments faster, so twice their p95 fell to 6.8 ms, and a run with 10.0 ms missed although its payments were no slower than before.
 A few milliseconds make no difference to a buyer.
 This changes the target after a miss, and 20 ms is a chosen number, not a measured limit.
+
+## 2026-12-29 How the README is written and checked
+Decision:
+- The README is in English, like the UI and the docs.
+- Its main scenario delays the webhook by 60 s, so the recovery and the late webhook both show in the page.
+- It has no command for the env file, because `./init.sh` creates it, none to clone, and none that deletes the data volume.
+- Its load numbers are the three recorded runs, with the changed target.
+- One line about the AI session history points to `handoff/agent-sessions.md`.
+- It is checked in a clone of the branch in the scratch folder, with its own Compose project, so `docker compose down -v` deletes only the data of the clone.
+
+Why: the clean state of the README check must not delete the demo data.
