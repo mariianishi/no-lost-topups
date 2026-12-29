@@ -129,3 +129,14 @@ From T17:
 
 From T18:
 - `topups.db.test.ts`, `orders.db.test.ts` and `history.db.test.ts` have their own `post` and `get` helpers, which `test-support/store-requests.ts` could replace.
+
+From T19:
+- The "payment during the run" line of `load/scenarios/reconciliation.ts` is judged even when the run did not answer 201, so it can read MET after a failed run.
+- `balance()` in `load/scenarios/pay.ts` reads the database with no time limit of its own.
+- 5xx and unanswered requests during the creation of data are printed and count toward no target.
+- The debug-code grep of the Session Exit Checklist does not search `load/` or `e2e/`.
+
+From T20:
+- The stored balance drifts, and nothing repairs it, if code from before migration `0003` writes to an upgraded database. The upgrade steps cover the upgrade, not a return to old code.
+- The load check reads the balance as the ledger sum and never compares `buyer.balance_cents` with it.
+- No database rule keeps `buyer.balance_cents` from going below zero.
