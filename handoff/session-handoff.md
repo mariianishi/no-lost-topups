@@ -26,8 +26,8 @@ The user needs it to say which export file belongs to which agent.
 ## Done
 
 - The `web` category is merged into `main` by pull request 5.
-- The `integration` category is complete and pushed on `feat/integration`, and not merged.
-  No pull request is open for it.
+- The `integration` category is complete and merged into `main` by pull request 6.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/6
   - `bde736b`: T17, the headline race check and the three other race checks.
   - `61cca6b`: T18, the check that two buyers stay separate.
   - `3722c29`: the category summary, `docs/summaries/integration.md`.
@@ -50,11 +50,10 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. The user merges `feat/integration` into `main`.
-2. By "Deadline order", the next tasks are T19 and T21, then the optional T20.
-   T19 goes on `feat/load`, created from `main` after the merge.
-3. Read "From T31" and "From T33" in [minor-findings.md](minor-findings.md) before T19 and T21 are detailed.
-4. T21 writes the README, and shows `pnpm test headline-race` as the one command of the headline check.
+1. By "Deadline order", the next tasks are T19 and T21, then the optional T20.
+   T19 goes on `feat/load`, created from `main`.
+2. Read "From T31" and "From T33" in [minor-findings.md](minor-findings.md) before T19 and T21 are detailed.
+3. T21 writes the README, and shows `pnpm test headline-race` as the one command of the headline check.
    It says that a broken safeguard shows as a failed test and not as a count above 0, see `docs/summaries/T17.md`.
 
 ## Minor Findings
