@@ -120,8 +120,16 @@ Decision: `GET /history` answers `{balance_cents, operations, next_cursor}`.
 Why: one answer gives the page all it shows, and a cursor on the creation time stays right while operations are added.
 Known limitation: a top-up recovered later keeps its place in the list, so it can be beyond the first page.
 
-## 2026-12-28 The catalog and how the page reaches the API
+## Updated 2026-12-29: The catalog and how the page reaches the API and the operator
 Decision: `GET /catalog` answers `{items: [{id, name, price_cents}]}` from the database, ordered by id, or 500 `internal_error`.
 The page calls `/api` on its own origin, and the Vite server forwards it to `API_URL`, `http://127.0.0.1:3000` when unset.
+The page calls `/operator/scenario` too, and the Vite server forwards that one path of the mock operator to `OPERATOR_URL`.
 Why: the page takes names and prices from the one place that charges them, and needs no CORS.
-Rejected: prices written into the page, CORS on the API.
+The panel needs only the scenario, so the payments, the reset and the test controls stay out of the page's reach.
+Rejected: prices written into the page, CORS on the API or the operator, forwarding every operator path.
+
+## 2026-12-29 Listing only the runs that recovered something
+Decision: `GET /reconciliation/runs?recovered=true` answers only the runs that recovered at least one top-up, paged like the full list.
+Another value of `recovered` gets 400 `{"error":"invalid_request"}`, and the answer without it is unchanged.
+Why: every periodic run is recorded, so the 20 newest runs can all be empty while older ones recovered something.
+Rejected: the page reading page after page to find them, not recording empty runs.

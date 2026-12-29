@@ -16,8 +16,20 @@
     --orange-ink: #ffc4a3;
     --purple: #5b21b6;
     --purple-tint: #453a75;
+    --teal: #0f6b63;
     --teal-tint: #24514f;
     --teal-ink: #93e8dd;
+    /* A switch that is on, and one that is off. */
+    --on: #14663a;
+    --off: #a4abcb;
+    /* The navy card of the mock operator. */
+    --op-a: #333c6b;
+    --op-b: #3d4678;
+    --op-line: #5d679c;
+    --op-control-line: #64748b;
+    --op-input: #262d52;
+    --op-text: #f1f5f9;
+    --op-muted: #cbd5e1;
     --pink-tint: #5b3350;
     --pink-ink: #ffb3d4;
     --gold-tint: #574a26;
@@ -64,7 +76,8 @@ button:disabled {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+[tabindex]:focus-visible {
     outline: 3px solid var(--link);
     outline-offset: 2px;
 }

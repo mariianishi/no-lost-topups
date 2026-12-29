@@ -6,7 +6,7 @@ defineProps<{
     title: string;
     subtitle: string;
     icon: string;
-    tone: "blue" | "orange" | "purple";
+    tone: "blue" | "orange" | "purple" | "teal";
     /** The content meets the header, as the rows of a list do. */
     flush?: boolean;
 }>();
@@ -48,6 +48,11 @@ const titleId = useId();
 .purple {
     --tone: var(--purple);
     --tint: var(--purple-tint);
+}
+
+.teal {
+    --tone: var(--teal);
+    --tint: var(--teal-tint);
 }
 
 header {

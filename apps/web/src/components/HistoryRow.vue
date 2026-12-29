@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { Operation } from "../history";
 import { formatEffect, formatMoney } from "../money";
+import { formatTime } from "../time";
 import LineIcon from "./LineIcon.vue";
 import StatusBadge from "./StatusBadge.vue";
 
@@ -12,9 +13,7 @@ const ICONS = {
     order: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
 };
 
-const time = computed(() =>
-    new Date(props.operation.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
-);
+const time = computed(() => formatTime(props.operation.created_at));
 const name = computed(() => {
     const { type, item_name, amount_cents } = props.operation;
     return `${type === "topup" ? "Top-up" : `Order ${item_name}`} ${formatMoney(amount_cents)}`;
@@ -29,7 +28,23 @@ const note = computed(() => (props.operation.status === "rejected" ? "insufficie
             <span class="clock">{{ time }}</span>
         </div>
         <div class="name">
-            <div class="title">{{ name }}</div>
+            <div class="heading">
+                <span class="title">{{ name }}</span>
+                <span v-if="operation.recovered" class="tag">
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                    >
+                        <path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3" />
+                    </svg>
+                    Recovered
+                </span>
+            </div>
             <div v-if="note" class="note">{{ note }}</div>
         </div>
         <div class="badge"><StatusBadge :status="operation.status" /></div>
@@ -89,8 +104,27 @@ li {
     min-width: 0;
 }
 
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+}
+
 .title {
     font-weight: 500;
+}
+
+.tag {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 1px 6px;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .badge {

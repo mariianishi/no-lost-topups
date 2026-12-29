@@ -3,6 +3,8 @@ import { computed } from "vue";
 import AddMoney from "./components/AddMoney.vue";
 import AppHeader from "./components/AppHeader.vue";
 import HistorySection from "./components/HistorySection.vue";
+import MockOperatorSection from "./components/MockOperatorSection.vue";
+import ReconciliationSection from "./components/ReconciliationSection.vue";
 import ShopSection from "./components/ShopSection.vue";
 import { useHistory } from "./history";
 
@@ -22,8 +24,10 @@ const latestTopup = computed(() => shown.value?.operations.find(({ type }) => ty
             <div class="col">
                 <HistorySection :shown="shown" :failed="failed" @load-more="loadMore" />
             </div>
-            <!-- Kept for the reconciliation and mock operator sections. -->
-            <div class="col right"></div>
+            <div class="col right">
+                <ReconciliationSection @answered="refresh" />
+                <MockOperatorSection />
+            </div>
         </div>
     </main>
 </template>

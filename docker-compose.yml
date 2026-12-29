@@ -80,6 +80,8 @@ services:
     environment:
       # Where the web server forwards what the page asks of /api, inside this network.
       API_URL: http://api:3000
+      # Where it forwards the one path of the mock operator that the page reaches.
+      OPERATOR_URL: http://operator:3001
     ports:
       - "127.0.0.1:5173:5173"
     healthcheck:

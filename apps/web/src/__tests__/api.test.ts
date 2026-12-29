@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { call } from "../api";
+import { call, callScenario, put } from "../api";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -34,6 +34,31 @@ describe("a call to the store", () => {
         await call("/catalog");
 
         expect(fetch).toHaveBeenCalledWith("/api/catalog", expect.objectContaining({ method: "GET" }));
+    });
+
+    test("that changes something is a PUT", async () => {
+        const fetch = stubFetch(() => Promise.resolve(Response.json({ enabled: true })));
+
+        await put("/reconciliation/schedule", { enabled: true });
+
+        expect(fetch).toHaveBeenCalledWith(
+            "/api/reconciliation/schedule",
+            expect.objectContaining({ method: "PUT", body: `{"enabled":true}` }),
+        );
+    });
+
+    test("to the mock operator reaches only its scenario, on the origin of the page", async () => {
+        const fetch = stubFetch(() => Promise.resolve(Response.json({ scenario: "drop" })));
+
+        await callScenario();
+        await callScenario({ scenario: "drop", delay_seconds: 5 });
+
+        expect(fetch).toHaveBeenNthCalledWith(1, "/operator/scenario", expect.objectContaining({ method: "GET" }));
+        expect(fetch).toHaveBeenNthCalledWith(
+            2,
+            "/operator/scenario",
+            expect.objectContaining({ method: "PUT", body: `{"scenario":"drop","delay_seconds":5}` }),
+        );
     });
 
     test("gives the status of a refusal, whatever its body", async () => {

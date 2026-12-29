@@ -61,6 +61,7 @@ const measureRows = (rows: Locator) =>
             const effect = item.querySelector(".effect")!;
             const amount = lines(effect);
             const name = [...item.querySelectorAll(".title, .note")].flatMap(lines);
+            const tag = item.querySelector(".tag")?.getBoundingClientRect();
             const overlap = (a: DOMRect, b: DOMRect) =>
                 a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
             const row = item.getBoundingClientRect();
@@ -68,6 +69,10 @@ const measureRows = (rows: Locator) =>
                 ...name.filter((box) => overlap(box, badge)).map(() => "name and badge"),
                 ...name.filter((box) => amount.some((other) => overlap(box, other))).map(() => "name and amount"),
                 ...amount.filter((box) => overlap(box, badge)).map(() => "badge and amount"),
+                ...(tag && overlap(tag, badge) ? ["tag and badge"] : []),
+                ...(tag && amount.some((box) => overlap(box, tag)) ? ["tag and amount"] : []),
+                ...(tag && name.some((box) => overlap(box, tag)) ? ["tag and name"] : []),
+                ...(tag && (tag.left < row.left - 0.5 || tag.right > row.right + 0.5) ? ["tag outside its row"] : []),
             ];
             return {
                 badgeLeft: badge.left,
@@ -140,8 +145,8 @@ test("a store with no operations says so", async ({ page }) => {
 test("the badges and amounts of all rows line up, however large an amount is", async ({ page }) => {
     await answerHistory(page, [
         settled("1", "topup", 4000, "confirmed", 4000),
-        settled("2", "topup", 100_000, "confirmed", 100_000),
-        settled("3", "topup", 2_147_483_647, "confirmed", 2_147_483_647),
+        { ...settled("2", "topup", 100_000, "confirmed", 100_000), recovered: true },
+        { ...settled("3", "topup", 2_147_483_647, "confirmed", 2_147_483_647), recovered: true },
         settled("4", "order", 8000, "paid", -8000),
         settled("5", "order", 8000, "rejected", 0),
     ]);
@@ -149,6 +154,7 @@ test("the badges and amounts of all rows line up, however large an amount is", a
     const rows = page.getByRole("region", { name: "History" }).getByRole("listitem");
     await expect(rows).toHaveCount(5);
     await expect(rows.locator(".effect")).toHaveText(["+$40.00", "+$1000.00", "+$21474836.47", "-$80.00", "none"]);
+    await expect(rows.locator(".tag")).toHaveText(["Recovered", "Recovered"]);
 
     for (const width of [1366, 1000, 700, 390]) {
         await page.setViewportSize({ width, height: 844 });
@@ -174,7 +180,13 @@ test("the page has three columns on a laptop and one on a phone", async ({ page 
     await expect(page.getByRole("region", { name: "History" }).getByRole("listitem").first()).toBeVisible();
 
     await expect(board).toHaveCSS("grid-template-columns", /^360px [\d.]+px 300px$/);
-    await expect(board.locator("> :nth-child(3)")).toBeEmpty();
+    const sections = board.locator("> :nth-child(3)").getByRole("heading", { level: 2 });
+    await expect(sections).toHaveText([/^Reconciliation/, /^Mock operator/]);
+    const [reconciliation, operator] = await board
+        .locator("> :nth-child(3) > section")
+        .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect));
+    expect(reconciliation!.width).toBe(300);
+    expect(operator!.top).toBeGreaterThanOrEqual(reconciliation!.bottom);
     expect(await sideways(page)).toBe(0);
 
     await page.setViewportSize({ width: 390, height: 844 });

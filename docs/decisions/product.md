@@ -72,9 +72,8 @@ No review screen or review action is built, because admin screens and resolution
 The reason shown in history and the log line are how a person finds these top-ups.
 Rejected: cancelled and expired (not required), failed for an amount mismatch (the operator did not decline, and the money may have been taken), a separate status for amount mismatch (the reason field already says why).
 
-## 2026-12-28 How the shop page behaves
+## Updated 2026-12-29: How the shop page behaves
 Decision:
-- Until the reconciliation and mock operator sections exist, the right column stays empty.
 - History and the balance are read again every 2 s, over all the rows shown.
 - A request times out after 10 s.
   Nothing is sent again by itself, except after a reload.
@@ -92,4 +91,32 @@ Decision:
 - The heading and the tab title are "Demo store".
 
 Why: a repeated click or a lost answer must never pay or top up twice, and the page shows only what the store answered.
-Rejected: automatic retries, pushing updates from the server, a placeholder for the sections that are not built.
+Rejected: automatic retries, pushing updates from the server.
+
+## 2026-12-29 How the reconciliation and operator sections behave
+Decision:
+- The reconciliation section lists the 20 newest runs that recovered something, with no "Load more".
+  A line reads "Run at HH:MM, 1 recovered: Top-up $50.00", with the start time of the run.
+  A run made with the button that recovers nothing shows "Run at HH:MM, nothing to recover", and empty periodic runs are not shown.
+  With none, the list reads "No recovered top-ups yet".
+- The run button reads "Running..." while it waits.
+  It fails with "A run is already in progress", "The payment operator did not answer" or "No answer from the store", each followed by ". Press Run reconciliation to try again.".
+- The label of the periodic switch takes its seconds from `interval_ms`, and the switch is read again every 2 s.
+  A failed change says "Cannot change the schedule. Try again.".
+- The mock operator panel is open at the start, which is not remembered, and reads the operator again every 2 s.
+  A failed change says "Cannot reach the mock operator. Choose again.".
+- The delay is whole seconds from 0 to 3600, sent on Enter or on leaving the field.
+  Another value says "Enter a delay from 0 to 3600 whole seconds".
+- A failed read says "Cannot load the schedule. Trying again.", "Cannot load the runs. Trying again." or "Cannot reach the mock operator. Trying again.".
+- The run list is about five lines high and scrolls inside, so the mock operator panel stays in view.
+  A screen reader names the list "Recovered runs".
+- Only the latest run of the button that recovered nothing is shown, and a reload drops it.
+- The switch and the controls of the panel cannot be used before their first read.
+- A choice in the panel shows only after the operator answers it, and a failed change of the delay puts the operator's value back.
+- Picking a scenario also sends a valid delay that is typed.
+- The delay field is 44 px high, not the 36 px of the design.
+- Failure messages are alerts, so a screen reader announces them.
+
+Why: the page shows what the store and the operator answered, and a list of recovered operations must not fill up with empty periodic runs.
+Known limitation: a run that takes longer than the 10 s request timeout shows "No answer from the store" although it goes on, and what it recovers appears in the list later.
+Rejected: showing every run, a longer timeout for the run button alone.

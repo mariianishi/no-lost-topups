@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API answers a health check, `GET /catalog`, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST` and `GET /reconciliation/runs` and `GET` and `PUT /reconciliation/schedule`, the web page has Add money, Shop and History, and the mock operator creates and lists payments and sends their webhooks.
+The API answers a health check, `GET /catalog`, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST` and `GET /reconciliation/runs` and `GET` and `PUT /reconciliation/schedule`, the web page has Add money, Shop, History, Reconciliation and Mock operator, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -14,7 +14,8 @@ Install and start:
 - `docker compose down -v` also deletes the data, so ask first.
 
 Addresses, on 127.0.0.1 only:
-- web app `http://localhost:5173/`, which forwards `/api` to the API at `API_URL`
+- web app `http://localhost:5173/`, which forwards `/api` to the API at `API_URL`, and `/operator/scenario`, the one operator path, to `OPERATOR_URL`
+- `curl -i http://localhost:5173/operator/scenario` answers the operator's scenario through the web app
 - API `http://localhost:3000/health`
 - mock operator `http://localhost:3001/health`
 - Postgres `127.0.0.1:5434`, with the demo database `store` and the test database `store_test`
@@ -75,6 +76,7 @@ Store API, by hand:
   `curl "http://localhost:3000/history?cursor=<next_cursor>"` answers the next page.
 - `curl -X POST http://localhost:3000/reconciliation/runs` makes a reconciliation run and answers 201 with what it recovered, and writes to `store`.
   `curl http://localhost:3000/reconciliation/runs` lists the runs, newest first.
+  `curl "http://localhost:3000/reconciliation/runs?recovered=true"` lists only the runs that recovered something.
 - The stack makes a run by itself every 30 s, or every `RECONCILIATION_INTERVAL_MS`, which also writes to `store`.
   `curl http://localhost:3000/reconciliation/schedule` shows the switch, and `curl -X PUT -H 'content-type: application/json' -d '{"enabled":false}' http://localhost:3000/reconciliation/schedule` turns it off until the API restarts.
 

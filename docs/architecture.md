@@ -2,7 +2,7 @@
 
 ## System overview
 Three parts:
-- Web app (Vue): the one-page UI, built to match docs/design/README.md, which calls the store API at `/api` through the Vite proxy.
+- Web app (Vue): the one-page UI, built to match docs/design/README.md, which calls the store API at `/api`, and the operator's `/operator/scenario`, through the Vite proxy.
 - Store API (Hono): catalog, top-ups, webhook receiver, reconciliation, order payment, history.
 - Mock operator (Hono): separate service with its own state.
 

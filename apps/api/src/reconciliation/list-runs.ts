@@ -1,4 +1,5 @@
-// GET /reconciliation/runs: a page of the runs, newest first, with what each recovered.
+// GET /reconciliation/runs: a page of the runs, newest first, with what each recovered. With
+// ?recovered=true, only the runs that recovered something.
 import { logger } from "@no-lost-topups/shared/logger";
 import { Hono } from "hono";
 import { ok } from "neverthrow";
@@ -22,14 +23,17 @@ export function listRuns({ database }: ReconciliationOptions): Hono {
         const duration = () => Math.round(performance.now() - startedAt);
         const cursor = context.req.query("cursor");
         const before = cursor === undefined ? ok(undefined) : readCursor(cursor);
-        if (before.isErr()) {
+        // Only "true" filters the list, so another value is refused and not taken as no filter.
+        const recovered = context.req.query("recovered");
+        if (before.isErr() || (recovered !== undefined && recovered !== "true")) {
             logger.warn("reconciliation list failed", { error: "invalid_request", duration_ms: duration() });
             return context.json({ error: "invalid_request" }, 400);
         }
 
         const { pageSize } = config.reconciliation;
         // One run more than a page says whether another page follows.
-        return readRuns(database, { before: before.value, limit: pageSize + 1 }).match(
+        const query = { before: before.value, recoveredOnly: recovered === "true", limit: pageSize + 1 };
+        return readRuns(database, query).match(
             (runs) => {
                 const page = toPage(runs, pageSize);
                 logger.info("reconciliation runs read", { count: page.runs.length, duration_ms: duration() });
