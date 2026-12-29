@@ -64,6 +64,8 @@ None of this is a sandbox.
 
 The evaluator is held to the lists by a hook, `.claude/hooks/evaluator-bash-guard.mjs`, and not only by convention.
 It runs only what is allowed above, plus the commands in `.claude/hooks/evaluator-approved.txt`, which the user approved for the current task.
+One approval there is standing: `pnpm run db:reset`, for the demo database `store` only.
+No other command is approved for longer than its task.
 Everything else is refused, the "ask first" commands included.
 It also refuses `git add`, `commit`, `switch` and `restore`, writing to a file, env files, `curl` to anything but `localhost`, and `psql` with any user but `agent_readonly`.
 `cd` inside the repository and `echo` are let through.
@@ -75,7 +77,7 @@ The hook reads the text of a command, so it stops an agent that strays and is no
 - Any `gh` or `gh-axi` command
 - Installing a new dependency (`pnpm add`), removing one, or changing a dependency version (`pnpm update`)
 - `pnpm exec playwright install`, which downloads a browser
-- `docker compose down -v`, and the documented reset command, `pnpm run db:reset`
+- `docker compose down -v`, and the documented reset command, `pnpm run db:reset`, except the evaluator's standing approval
 - `docker compose config`, because it prints resolved environment values
 - Deleting files with `rm`, including `node_modules` and build output
 - Editing `docs/decisions/` entries, because they record decisions

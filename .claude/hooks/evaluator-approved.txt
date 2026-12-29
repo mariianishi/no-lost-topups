@@ -1,5 +1,8 @@
-# Commands the user approved for the evaluator for the current task, on top of the allow list
-# in .claude/settings.json. One command per line, with * for any text.
-# Only the main chat edits this file, after the user approved the command, and empties it
-# when the task is finished.
+# Commands the user approved for the evaluator, on top of the allow list in .claude/settings.json.
+# One command per line, with * for any text.
+# `pnpm run db:reset` is the one standing approval, for the demo database `store` only, and it
+# stays here. Every other command is approved for the current task only.
+# Only the main chat edits this file, after the user approved the command, and removes every
+# command but the standing one when the task is finished.
 # The guard compares words with the quotes removed, so a command is written without them.
+pnpm run db:reset
