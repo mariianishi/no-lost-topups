@@ -25,7 +25,8 @@ The user needs it to say which export file belongs to which agent.
 
 ## Done
 
-- The `load` category is complete on `feat/load`, pushed, and not merged.
+- The `load` category is complete and merged into `main` by pull request 7.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/7
   - `39f7c79`: T19, the load check of the four scenarios.
   - `30aa36f`: T20, the stored balance, so that payments meet their target.
   - `754a3ce`: the category summary, `docs/summaries/load.md`.
@@ -50,13 +51,12 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. The user merges `feat/load` into `main`.
-2. T21, the README, is the last planned task.
-   It goes on `feat/delivery`, created from `main` after that merge.
-3. Read "From T31", "From T33", "From T19" and "From T20" in [minor-findings.md](minor-findings.md) before T21 is detailed.
-4. T21 shows `pnpm test headline-race` as the one command of the headline check.
+1. T21, the README, is the last planned task.
+   It goes on `feat/delivery`, created from `main`.
+2. Read "From T31", "From T33", "From T19" and "From T20" in [minor-findings.md](minor-findings.md) before T21 is detailed.
+3. T21 shows `pnpm test headline-race` as the one command of the headline check.
    It says that a broken safeguard shows as a failed test and not as a count above 0, see `docs/summaries/T17.md`.
-5. T21 also covers the load check, which T20 could not add to a README that did not exist.
+4. T21 also covers the load check, which T20 could not add to a README that did not exist.
 
 ## Minor Findings
 
