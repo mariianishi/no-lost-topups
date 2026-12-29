@@ -4,6 +4,9 @@ import { API, balance, resetOperator, setScenario, setSchedule, storeRows, type 
 // The reconciliation section of the page of the Compose stack. The top-ups, ledger entries and runs
 // stay in the demo database. The periodic job is off while the tests run, see global-setup.ts.
 
+// A headless browser hides its scrollbars. These tests measure what a buyer sees, with them.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+
 // What the stack uses when RECONCILIATION_INTERVAL_MS is not set.
 const INTERVAL_MS = 30_000;
 
@@ -49,21 +52,48 @@ async function scheduleOf(request: APIRequestContext): Promise<unknown> {
     return (await request.get(`${API}/reconciliation/schedule`)).json();
 }
 
-/** Opens the page with the store's list of runs answered by this many runs of one $50.00 top-up each. */
-async function openWithRuns(page: Page, count: number): Promise<void> {
-    const runs = Array.from({ length: count }, (_, index) => ({
-        id: String(count - index),
-        started_at: new Date(Date.UTC(2026, 0, 1, 12, count - index)).toISOString(),
-        recovered: [{ topup_id: String(count - index), amount_cents: 5000 }],
-    }));
+/** A run of the store that recovered this many top-ups of $50.00. */
+function runOf(id: number, topups: number) {
+    return {
+        id: String(id),
+        started_at: new Date(Date.UTC(2026, 0, 1, 12, id)).toISOString(),
+        recovered: Array.from({ length: topups }, (_, index) => ({ topup_id: `${id}-${index}`, amount_cents: 5000 })),
+    };
+}
+
+/** Opens the page with the store's list of runs answered by these. */
+async function openWith(page: Page, runs: unknown[]): Promise<void> {
     await page.route(LISTED_RUNS, (route) => route.fulfill({ json: { runs, next_cursor: null } }));
     await page.goto("/");
+}
+
+/** Opens the page with this many runs of one top-up each in the store's list. */
+function openWithRuns(page: Page, count: number): Promise<void> {
+    return openWith(
+        page,
+        Array.from({ length: count }, (_, index) => runOf(count - index, 1)),
+    );
 }
 
 /** The height of the box, and of what it holds. */
 function heights(box: Locator): Promise<{ shown: number; content: number }> {
     return box.evaluate((element) => ({ shown: element.clientHeight, content: element.scrollHeight }));
 }
+
+const heightOf = async (element: Locator) => (await element.boundingBox())!.height;
+
+/** How much of what the element holds is out of view to the sides. */
+const hiddenSideways = (element: Locator) => element.evaluate((node) => node.scrollWidth - node.clientWidth);
+
+/** How many rows of text each line is drawn on. */
+const textRows = (lines: Locator) =>
+    lines.evaluateAll((items) =>
+        items.map((item) => {
+            const range = document.createRange();
+            range.selectNodeContents(item);
+            return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+        }),
+    );
 
 test("a dropped top-up is recovered by the button, and the run names it", async ({ page }) => {
     await page.goto("/");
@@ -227,16 +257,63 @@ test("on a phone the list of runs scrolls inside, and the page does not scroll s
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("a short list of runs takes only its own height", async ({ page }) => {
-    await openWithRuns(page, 2);
+test("the list of runs has one height, with no runs, two or twenty, and one row for each", async ({ page }) => {
     const { reconciliation, lines } = sections(page);
     const list = reconciliation.getByRole("list", { name: "Recovered runs" });
-    await expect(lines).toHaveCount(2);
+    const toggle = reconciliation.getByRole("switch");
+    await openWithRuns(page, 0);
+    await expect(toggle).toBeVisible();
+    await expect(reconciliation).toContainText("No recovered top-ups yet");
+    const empty = await heightOf(reconciliation);
 
-    const { shown, content } = await heights(list);
-    const both = (await lines.first().boundingBox())!.height + (await lines.nth(1).boundingBox())!.height;
-    expect(shown).toBeLessThanOrEqual(both + 1);
-    expect(content).toBeLessThanOrEqual(shown);
+    for (const count of [2, 20]) {
+        await openWithRuns(page, count);
+
+        await expect(toggle).toBeVisible();
+        await expect(lines).toHaveCount(count);
+        expect(Math.abs((await heightOf(list)) - 210), `list with ${count}`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await heightOf(reconciliation)) - empty), `card with ${count}`).toBeLessThanOrEqual(1);
+    }
+
+    expect(await textRows(lines)).toEqual(Array.from({ length: 20 }, () => 1));
+    expect(await hiddenSideways(list)).toBeLessThanOrEqual(0);
+    // A usual line is shown in full.
+    for (const line of await lines.all()) expect(await hiddenSideways(line)).toBeLessThanOrEqual(0);
+    // The scrollbar of a list that is longer than its box is on screen with no scrolling.
+    expect(
+        await list.evaluate((element) => (element as HTMLElement).offsetWidth - element.clientWidth),
+    ).toBeGreaterThan(0);
+    await expect(page.getByRole("heading", { name: "Mock operator" })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("a long run line is cut with an ellipsis on its one row, and nothing scrolls sideways", async ({ page }) => {
+    const { reconciliation, lines } = sections(page);
+    const list = reconciliation.getByRole("list", { name: "Recovered runs" });
+    const [long, usual] = [lines.first(), lines.nth(1)];
+
+    for (const [width, height] of [
+        [1366, 768],
+        [390, 844],
+    ] as const) {
+        await page.setViewportSize({ width, height });
+        await openWith(page, [runOf(2, 5), runOf(1, 1)]);
+
+        const at = `at ${width}px`;
+        await expect(lines).toHaveCount(2);
+        expect(await textRows(lines), `rows ${at}`).toEqual([1, 1]);
+        expect(Math.abs((await heightOf(long)) - (await heightOf(usual))), `heights ${at}`).toBeLessThanOrEqual(1);
+        expect(await hiddenSideways(list), `list ${at}`).toBeLessThanOrEqual(0);
+        await expect(long).toHaveCSS("text-overflow", "ellipsis");
+        await expect(long).toHaveCSS("overflow-x", "hidden");
+        expect(await hiddenSideways(long), `cut ${at}`).toBeGreaterThan(0);
+        if (width === 1366) expect(await hiddenSideways(usual), `usual line ${at}`).toBeLessThanOrEqual(0);
+        // The whole text is still there, and shows on hover.
+        await expect(long).toHaveText(/^Run at \d\d:\d\d, 5 recovered: (Top-up \$50\.00, ){4}Top-up \$50\.00$/);
+        await expect(long).toHaveAttribute("title", (await long.textContent())!);
+        const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(pageWidth, `page ${at}`).toBeLessThanOrEqual(width);
+    }
 });
 
 test("with no runs there is no list to focus", async ({ page }) => {

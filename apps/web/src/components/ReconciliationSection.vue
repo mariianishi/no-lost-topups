@@ -88,8 +88,8 @@ async function toggle(): Promise<void> {
         <p v-if="scheduleUnread" class="problem" role="alert">Cannot load the schedule. Trying again.</p>
         <p v-if="runsUnread" class="problem" role="alert">Cannot load the runs. Trying again.</p>
         <div class="runs" aria-live="polite">
-            <ul v-if="lines.length" tabindex="0" aria-label="Recovered runs">
-                <li v-for="made in lines" :key="made.id">{{ runLine(made) }}</li>
+            <ul v-if="lines.length" class="scrollbox" tabindex="0" aria-label="Recovered runs">
+                <li v-for="made in lines" :key="made.id" :title="runLine(made)">{{ runLine(made) }}</li>
             </ul>
             <p v-else-if="listed" class="none muted">No recovered top-ups yet</p>
         </div>
@@ -151,17 +151,27 @@ async function toggle(): Promise<void> {
     font-weight: 700;
 }
 
+/*
+ * About five runs, with or without any, so the card keeps its height and the mock operator panel
+ * under it stays in view.
+ */
 .runs {
+    height: 210px;
     font-size: 15px;
 }
 
 ul {
-    /* About five runs, so the mock operator panel under this card stays in view. */
-    max-height: 300px;
-    overflow-y: auto;
+    height: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* One row for each run. A line too long for it is cut, and shows in full on hover, from its title. */
+li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 li,

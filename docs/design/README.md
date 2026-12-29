@@ -20,7 +20,7 @@ One page, content width up to 1400px, three columns on a laptop.
   The design also has a theme toggle, which is not built, see "Differences from product.md".
 - Left column (360px): Add money, then Shop.
 - Middle column (flexible): History.
-- Right column (300px): Reconciliation, then Mock operator.
+- Right column (340px, the design has 300px): Reconciliation, then Mock operator.
 
 Narrower widths:
 - Below 1100px: two columns, with the right column below.
@@ -72,6 +72,13 @@ Every badge has an icon and a label, so color is never the only signal.
 - Cards: 14px radius, 3px colored bottom border on the section header.
 - Controls are at least 44px high, with a visible focus outline.
 - Balance and results use aria-live so screen readers announce changes.
+
+## Fixed boxes
+The design lets both lists grow, and the built page does not.
+- The History rows, Load more and the empty state are in a box 480px high.
+- The list of runs is in a box 210px high, about five runs, with one row for each run.
+  A line too long for its row ends in "…", and shows in full on hover.
+- Each box scrolls up and down with a visible scrollbar, and never sideways.
 
 ## Differences from product.md (decided)
 There are five differences, and each is decided.

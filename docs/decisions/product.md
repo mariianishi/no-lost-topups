@@ -108,7 +108,7 @@ Decision:
 - The delay is whole seconds from 0 to 3600, sent on Enter or on leaving the field.
   Another value says "Enter a delay from 0 to 3600 whole seconds".
 - A failed read says "Cannot load the schedule. Trying again.", "Cannot load the runs. Trying again." or "Cannot reach the mock operator. Trying again.".
-- The run list is about five lines high and scrolls inside, so the mock operator panel stays in view.
+- The run list has a fixed height of about five runs, see "2026-12-29 Fixed boxes for History and the run list", so the mock operator panel stays in view.
   A screen reader names the list "Recovered runs".
 - Only the latest run of the button that recovered nothing is shown, and a reload drops it.
 - The switch and the controls of the panel cannot be used before their first read.
@@ -120,3 +120,18 @@ Decision:
 Why: the page shows what the store and the operator answered, and a list of recovered operations must not fill up with empty periodic runs.
 Known limitation: a run that takes longer than the 10 s request timeout shows "No answer from the store" although it goes on, and what it recovers appears in the list later.
 Rejected: showing every run, a longer timeout for the run button alone.
+
+## 2026-12-29 Fixed boxes for History and the run list
+Decision:
+- The History rows, "Load more", "No older operations", the empty text and the load failure are in a box 480px high.
+  A screen reader names the box "Operations", and the keyboard can reach and scroll it.
+- The list of runs is in a box 210px high, with or without runs.
+- Each box scrolls up and down with a scrollbar that stays visible, and neither box ever scrolls sideways.
+- Each run is one row.
+  A line too long for its row ends in "…", and shows in full on hover.
+- The right column is 340px, so that a usual line with one top-up, such as $50.00, shows in full.
+  A line with a much larger amount can be cut.
+
+Why: the page keeps its size however long the history and the runs get.
+Known limitation: a phone has no hover, so the cut part of a long run line cannot be read there.
+Rejected: a sideways scrollbar, wrapping a run onto several lines.

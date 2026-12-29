@@ -20,19 +20,32 @@ const emit = defineEmits<{ loadMore: [] }>();
         icon="M12 7v5l3 2M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"
         flush
     >
-        <template v-if="shown">
-            <p v-if="!shown.operations.length" class="empty">No operations yet. Top up to get started.</p>
-            <ul v-else>
-                <HistoryRow v-for="operation in shown.operations" :key="operation.id" :operation="operation" />
-            </ul>
-            <button v-if="shown.hasMore" type="button" @click="emit('loadMore')">Load more</button>
-            <p v-else-if="shown.operations.length" class="end">No older operations</p>
-        </template>
-        <p v-else-if="failed" class="problem failure" role="alert">Cannot load the history. Trying again.</p>
+        <div class="operations scrollbox" role="group" aria-label="Operations" tabindex="0">
+            <template v-if="shown">
+                <p v-if="!shown.operations.length" class="empty">No operations yet. Top up to get started.</p>
+                <ul v-else>
+                    <HistoryRow v-for="operation in shown.operations" :key="operation.id" :operation="operation" />
+                </ul>
+                <button v-if="shown.hasMore" type="button" @click="emit('loadMore')">Load more</button>
+                <p v-else-if="shown.operations.length" class="end">No older operations</p>
+            </template>
+            <p v-else-if="failed" class="problem failure" role="alert">Cannot load the history. Trying again.</p>
+        </div>
     </SectionCard>
 </template>
 
 <style scoped>
+/*
+ * The height does not follow the operations, so the page does not grow with them. The box reaches
+ * into the padding of the card, which leaves room inside it for the focus outline of its button.
+ */
+.operations {
+    box-sizing: border-box;
+    height: 480px;
+    margin: 0 -8px;
+    padding: 0 8px 6px;
+}
+
 /*
  * The columns of the rows, which each row takes as a subgrid, so that they line up whatever the
  * amounts are. The last one grows for a large amount, so that it is never clipped.

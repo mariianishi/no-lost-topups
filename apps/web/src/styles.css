@@ -100,6 +100,35 @@ button.action:disabled {
     color: var(--muted);
 }
 
+/*
+ * A box of a set height that scrolls up and down, and never sideways. Styling the parts of its
+ * scrollbar keeps it on screen also where the system hides scrollbars until something is scrolled.
+ */
+.scrollbox {
+    overflow: hidden auto;
+}
+
+.scrollbox::-webkit-scrollbar {
+    width: 10px;
+}
+
+.scrollbox::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--page);
+}
+
+.scrollbox::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--input-line);
+}
+
+/* A browser without those parts takes the colors only. */
+@supports not selector(::-webkit-scrollbar) {
+    .scrollbox {
+        scrollbar-color: var(--input-line) var(--page);
+    }
+}
+
 /* What went wrong, under or next to the control that caused it. */
 .problem {
     margin: 0;
