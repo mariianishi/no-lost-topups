@@ -93,7 +93,7 @@ async function fakeOperator(status: number | "silent" = 204): Promise<{ url: str
 
 /** The data tables as db:reset leaves them. */
 const SEEDED = {
-    buyer: [{ id: DEMO_BUYER_ID }],
+    buyer: [{ id: DEMO_BUYER_ID, balance_cents: "0" }],
     catalog_item: CATALOG,
     topup: [],
     order: [],

@@ -124,6 +124,7 @@ The environment variables are listed in `.env.example`.
 `DATABASE_SERVER` stays empty on the host, and Compose sets it for the `api` service.
 A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
+A `store` database that has ledger entries and no `buyer.balance_cents` column gets it with `docker compose down`, which keeps the data, and then `./init.sh`, so that no old API writes an entry while the migration runs.
 
 When the README exists, this section links to it and does not repeat its commands.
 Keep `init.sh` and `.claude/settings.json` in line with what is written here.

@@ -50,7 +50,7 @@ Flows:
     package.json, pnpm-workspace.yaml   pnpm workspaces
 
 ## Data model
-- buyer: id
+- buyer: id, balance_cents (bigint, a copy of the sum of the buyer's ledger entries)
 - catalog_item: id, name, price_cents (seed data)
 - topup: id, buyer_id, amount_cents, status (pending, confirmed, failed), status_reason (operator_declined, amount_mismatch, currency_mismatch, not_found, or null), operator_operation_id (unique, set once the operator creates the payment), idempotency_key (unique), created_at
 - order: id, buyer_id, catalog_item_id, amount_cents, debit_cents (generated and stored, minus amount_cents), status (paid, rejected), idempotency_key (unique), created_at
@@ -58,7 +58,7 @@ Flows:
 - webhook_event: id, event_id (unique), operator_operation_id, received_at, payload, processing_state (pending, processed, invalid, stuck), attempts, last_error, next_attempt_at, processed_at (empty until processed)
 - reconciliation_run: id, trigger (manual, periodic), started_at, finished_at, recovered_count
 
-Balance = sum of ledger_entry.amount_cents for the buyer.
+Balance = sum of ledger_entry.amount_cents for the buyer, and buyer.balance_cents keeps a copy of it, which getBalance reads.
 Unique constraints: one ledger entry per topup_id and one per order_id, and topup.operator_operation_id is unique.
 So a top-up is credited once and an order is debited once.
 Rejected orders have no ledger entry.
@@ -114,16 +114,16 @@ The guardrails below are cheap habits for the first version, so that phase does 
 1. Short transactions
    - A transaction contains only database statements.
    - No call to the operator or any other service while a row or transaction lock is held.
-   - Payments lock the buyer row, so they run one after another per buyer, and each must finish in milliseconds.
+   - Payments lock the buyer row and credits change it, so they run one after another per buyer, and each must finish in milliseconds.
 2. Balance behind two functions
    - Every balance read goes through getBalance(sql, buyer), where sql is the pool or the caller's transaction, so the payment check reads the balance inside the lock.
    - Every ledger insert goes through appendLedgerEntry(...), the only place that writes ledger rows.
-   - Today getBalance runs SUM(amount_cents) over the ledger.
-   - If summing becomes slow, add buyer.balance_cents.
-     appendLedgerEntry updates it in the same transaction as the insert, and getBalance reads it.
-     No caller changes.
-   - Forbidden: a SUM over ledger_entry anywhere else, and ledger inserts outside appendLedgerEntry.
-     Either one would make a stored balance drift or force changes in many places.
+   - getBalance reads buyer.balance_cents, and the ledger stays the source of truth.
+   - appendLedgerEntry adds the amount to it in the same transaction as the insert, after it.
+   - A transaction locks a top-up row before the buyer row, never after, so the two cannot deadlock.
+   - Only appendLedgerEntry writes the column.
+   - Forbidden: a SUM over ledger_entry in the app, and ledger inserts or balance writes outside appendLedgerEntry.
+     Either one would make the stored balance drift or force changes in many places.
    - A test checks that getBalance always equals the sum of the buyer's ledger entries.
 3. Indexes in the first schema
    - unique operator_operation_id, event_id, and the idempotency keys of topup and order

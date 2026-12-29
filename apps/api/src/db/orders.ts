@@ -7,7 +7,8 @@ const COLUMNS = ["id", "catalog_item_id", "amount_cents", "status", "created_at"
 
 /**
  * Locks the row of the buyer until the transaction ends, so their payments run one after another.
- * A top-up and its credit only refer to the row, and do not wait for this lock.
+ * A new top-up only refers to the row, and does not wait for this lock. A credit changes the stored
+ * balance in the row, and waits for it.
  */
 export function lockBuyer(tx: Transaction, buyerId: number): ResultAsync<void, Error> {
     const run = async () => {

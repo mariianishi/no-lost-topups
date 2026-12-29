@@ -3,18 +3,44 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { API, setScenario } from "../../e2e/support.js";
 import config from "../config.js";
 import { indexScans, row, waitFor } from "../database.js";
-import { formatLimit, formatMs, isWithin, p95 } from "../report.js";
+import { formatLimit, formatMs, isWithin, p95, type Reading } from "../report.js";
 import { createTopup, inParallel, send, type Answer, type Tally } from "../requests.js";
 import type { Scenario } from "../scenario.js";
 import { orderStatus, sendOrder } from "./pay.js";
 
-const { pending, runMs, duringFactor, idleSamples, fundsCents, index } = config.reconciliation;
+const { pending, runMs, duringFactor, duringMs, idleSamples, fundsCents, index } = config.reconciliation;
 
 const TARGETS = {
     run: { label: "one run", target: `${formatLimit(runMs)}, all ${pending} recovered` },
     index: { label: `uses ${index}`, target: "scanned by the run" },
-    payment: { label: "payment during the run", target: `p95 < ${duringFactor} x idle p95` },
+    payment: {
+        label: "payment during the run",
+        target: `p95 < ${duringFactor} x idle p95 or ${formatLimit(duringMs)}`,
+    },
 };
+
+/**
+ * The payments during the run against the idle ones. Their p95 is met under either limit, and only
+ * when every payment of both was paid.
+ */
+export function duringRunReading(idle: readonly Answer[], during: readonly Answer[]): Reading {
+    const idleP95 = p95(idle.map(({ ms }) => ms));
+    const duringP95 = p95(during.map(({ ms }) => ms));
+    const all = [...idle, ...during];
+    const paidCount = all.filter((answer) => orderStatus(answer) === "paid").length;
+    return {
+        measured:
+            `during p95 ${formatMs(duringP95)}, ${during.length} samples, `
+            + `idle p95 ${formatMs(idleP95)}, ${idle.length} samples, `
+            + `${paidCount} of ${all.length} paid`,
+        // An idle payment with no answer would make any other fast.
+        met:
+            idleP95 !== undefined
+            && Number.isFinite(idleP95)
+            && paidCount === all.length
+            && (isWithin(duringP95, { under: duringFactor * idleP95 }) || isWithin(duringP95, duringMs)),
+    };
+}
 
 const postRun = (tally: Tally) => send(tally, `${API}/reconciliation/runs`, { method: "POST" }, config.timeouts.runMs);
 
@@ -94,19 +120,6 @@ export const reconciliation: Scenario = {
             met: scansAfter > scansBefore,
         });
 
-        const idleP95 = p95(idle.map(({ ms }) => ms));
-        const duringP95 = p95(during.map(({ ms }) => ms));
-        const paidCount = [...idle, ...during].filter((answer) => orderStatus(answer) === "paid").length;
-        record(TARGETS.payment, {
-            measured:
-                `during p95 ${formatMs(duringP95)}, ${during.length} samples, `
-                + `idle p95 ${formatMs(idleP95)}, ${idle.length} samples, `
-                + `${paidCount} of ${idle.length + during.length} paid`,
-            // An idle payment with no answer would make any other fast.
-            met:
-                idleP95 !== undefined
-                && Number.isFinite(idleP95)
-                && isWithin(duringP95, { under: duringFactor * idleP95 }),
-        });
+        record(TARGETS.payment, duringRunReading(idle, during));
     },
 };

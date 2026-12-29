@@ -76,3 +76,10 @@ Decision:
 Why: an allow rule that matches the start of a command also matches a later `-U postgres`, and a hook that reads the text of a command does not see what the shell makes of it.
 The script sees the arguments after the shell has expanded them.
 Rejected: patching the hook's parsing for each shell form, deny rules (too many ways to write the user), a password for every login inside the container (the passwords of a local stack are the placeholders in `.env.example`).
+
+## 2026-12-29 The stored balance is kept equal to the ledger by code
+Decision: that `buyer.balance_cents` equals the sum of the buyer's ledger entries is left to `appendLedgerEntry` and its tests, and no constraint checks it.
+`store_app` can write any value there.
+A database that has entries gets the column with `docker compose down` and then `./init.sh`, so that no old API writes an entry while the migration runs.
+`init.sh` is not changed, because a fresh clone has no old rows.
+Why: a constraint cannot compare a row with a sum of other rows.

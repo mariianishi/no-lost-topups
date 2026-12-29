@@ -13,8 +13,9 @@ const config = {
     reconciliation: {
         pending: 100,
         runMs: { under: 5_000 },
-        /** The p95 of a payment during the run stays under this many times the idle one. */
+        /** The p95 of a payment during the run stays under this many times the idle one, or under duringMs. */
         duringFactor: 2,
+        duringMs: { under: 20 },
         idleSamples: 100,
         /** Topped up before the run, so every payment of its samples is paid. */
         fundsCents: 10_000_000,

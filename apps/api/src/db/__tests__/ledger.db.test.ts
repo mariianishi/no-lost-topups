@@ -1,18 +1,21 @@
 import type { Result } from "neverthrow";
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, test } from "vitest";
+import { applyPayment, type Applied } from "../../apply-payment.js";
 import type { Database, Transaction } from "../connection.js";
 import { appendLedgerEntry, getBalance, type NewLedgerEntry } from "../ledger.js";
 import { resetDatabase } from "../reset.js";
 import { DEMO_BUYER_ID } from "../seed.js";
+import { holdLock, untilWaiting } from "../test-support/locks.js";
 import { connectAsApp, connectAsOwner } from "../test-support/test-database.js";
 
 const OTHER_BUYER_ID = 2;
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
+const LOCK_NOT_AVAILABLE = "55P03";
 const TOPUP_MATCH = "ledger_entry_topup_match_fkey";
 const ORDER_MATCH = "ledger_entry_order_match_fkey";
 
-// What the app does runs as store_app. The owner only empties the tables.
+// What the app does runs as store_app. The owner empties the tables and watches the waiting sessions.
 let sql: Database;
 let owner: Database;
 
@@ -96,6 +99,21 @@ async function countEntries(): Promise<number> {
     return row!.count;
 }
 
+/** The column itself, read by the test. */
+async function storedBalance(buyerId = DEMO_BUYER_ID): Promise<number> {
+    const [row] = await sql<{ balance_cents: string }[]> /* sql */ `
+    select balance_cents from buyer where id = ${buyerId}
+  `;
+    return Number(row!.balance_cents);
+}
+
+/** getBalance, the column and the entries of the buyer all have to give the same. */
+async function expectStored(buyerId: number, cents: number): Promise<void> {
+    expect(await balance(buyerId), "getBalance").toBe(cents);
+    expect(await storedBalance(buyerId), "buyer.balance_cents").toBe(cents);
+    expect(await sumOfEntries(buyerId), "the entries").toBe(cents);
+}
+
 describe("the balance is the sum of the entries of the buyer", () => {
     async function expectBalance(cents: number): Promise<void> {
         expect(await balance()).toBe(cents);
@@ -132,6 +150,79 @@ describe("the balance is the sum of the entries of the buyer", () => {
         (await append(credit(await insertTopup(amount), amount)))._unsafeUnwrap();
 
         await expectBalance(4_000_000_000);
+    });
+});
+
+describe("the stored balance", () => {
+    test("equals the entries of each buyer after refused and rolled back ones", async () => {
+        const credited = credit(await insertTopup(10000), 10000);
+        const paid = debit(await insertOrder(8000), -8000);
+        (await append(credited))._unsafeUnwrap();
+        (await append(paid))._unsafeUnwrap();
+
+        for (const entry of [credited, paid]) {
+            expect((await append(entry))._unsafeUnwrapErr().cause).toMatchObject({ code: UNIQUE_VIOLATION });
+        }
+        const rolledBack = credit(await insertTopup(5000), 5000);
+        await sql.begin(async (tx) => {
+            (await appendLedgerEntry(tx, rolledBack))._unsafeUnwrap();
+            await tx.rollback();
+        });
+        const otherTopupId = await insertTopup(7000, "confirmed", OTHER_BUYER_ID);
+        (await append(credit(otherTopupId, 7000, OTHER_BUYER_ID)))._unsafeUnwrap();
+
+        await expectStored(DEMO_BUYER_ID, 2000);
+        await expectStored(OTHER_BUYER_ID, 7000);
+    });
+
+    test("keeps both of two credits that are written at once", async () => {
+        const first = credit(await insertTopup(5000), 5000);
+        const second = credit(await insertTopup(3000), 3000);
+        const commitFirst = await holdLock(sql, async (tx) => {
+            (await appendLedgerEntry(tx, first))._unsafeUnwrap();
+        });
+
+        const waiting = append(second);
+        await untilWaiting(owner, 1).finally(commitFirst);
+        (await waiting)._unsafeUnwrap();
+
+        await expectStored(DEMO_BUYER_ID, 8000);
+    });
+
+    test("is not written when the buyer row stays locked, and neither is the credit", async () => {
+        const topupId = await insertTopup(5000, "pending");
+        const payment = { id: "payment-1", status: "succeeded", amount_cents: 5000, currency: "USD" } as const;
+        const apply = (): Promise<Result<Applied, Error>> =>
+            sql.begin(async (tx) => {
+                const result = await applyPayment(tx, { source: "webhook" }, topupId, payment, new Date());
+                if (result.isErr()) await tx.rollback();
+                return result;
+            });
+        const topupStatus = async () => {
+            const [topup] = await sql<{ status: string }[]> /* sql */ `select status from topup where id = ${topupId}`;
+            return topup!.status;
+        };
+
+        const release = await holdLock(
+            sql,
+            (tx) => tx /* sql */ `select 1 from buyer where id = ${DEMO_BUYER_ID} for no key update`,
+        );
+        const refused = await apply().finally(release);
+
+        expect(refused._unsafeUnwrapErr().cause).toMatchObject({ code: LOCK_NOT_AVAILABLE });
+        expect(await topupStatus()).toBe("pending");
+        expect(await countEntries()).toBe(0);
+        await expectStored(DEMO_BUYER_ID, 0);
+
+        expect((await apply())._unsafeUnwrap()).toMatchObject({ credited: true });
+
+        expect(await topupStatus()).toBe("confirmed");
+        expect(await countEntries()).toBe(1);
+        await expectStored(DEMO_BUYER_ID, 5000);
+    });
+
+    test("is 0 for an unknown buyer", async () => {
+        expect(await balance(99)).toBe(0);
     });
 });
 
