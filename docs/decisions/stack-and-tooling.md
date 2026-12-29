@@ -85,8 +85,8 @@ Decision: TypeScript is pinned to `~6.0.3` in the pnpm catalog, although 7.1 exi
 Why: `typescript-eslint` supports TypeScript below 6.1 only, and typed lint rules matter more than the newest compiler.
 Rejected: TypeScript 7 without typed linting.
 
-## 2026-12-26 Store API endpoint names
-Decision: the store API uses `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST /reconciliation/runs`, `GET /reconciliation/runs`, and `GET` and `PUT /reconciliation/schedule`.
+## Updated 2026-12-28: Store API endpoint names
+Decision: the store API uses `GET /catalog`, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST /reconciliation/runs`, `GET /reconciliation/runs`, and `GET` and `PUT /reconciliation/schedule`.
 Why: one noun per resource, and the names match the tasks in `task-list.json`.
 
 ## 2026-12-26 Shared packages are type checked from source

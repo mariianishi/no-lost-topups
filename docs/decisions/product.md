@@ -71,3 +71,25 @@ A not_found top-up is also kept pending, because without an expired status there
 No review screen or review action is built, because admin screens and resolution actions are out of scope.
 The reason shown in history and the log line are how a person finds these top-ups.
 Rejected: cancelled and expired (not required), failed for an amount mismatch (the operator did not decline, and the money may have been taken), a separate status for amount mismatch (the reason field already says why).
+
+## 2026-12-28 How the shop page behaves
+Decision:
+- Until the reconciliation and mock operator sections exist, the right column stays empty.
+- History and the balance are read again every 2 s, over all the rows shown.
+- A request times out after 10 s.
+  Nothing is sent again by itself, except after a reload.
+  The next click or a reload uses the same idempotency key, and another amount or item starts a new one.
+- The second click of a double click is ignored, also after the first answer has arrived.
+- The amount is a text field with a decimal keyboard, prefilled with `50.00`, with a dot only, up to $21474836.47.
+- The messages are "The payment operator did not answer. Press Add money to try again.", "No answer from the store. Press Pay to try again." and "Enter an amount like 50.00, up to $21474836.47".
+- Add money with no answer says "No answer from the store. Press Add money to try again.", and a refused request says "The store refused the request. Press Add money to try again.", or "Press Pay".
+- A shop or history that cannot load says "Cannot load the shop. Trying again." or "Cannot load the history. Trying again.".
+- The shop items are read once, and Enter in the amount field adds money.
+- Headphones is selected at the start, although the screenshot shows Keyboard.
+- The balance reads "-" until it is first read.
+- The latest top-up is the newest one among the rows shown, so it can drop out after 20 newer orders until "Load more".
+- Money has no thousands separator, and time is the local `HH:MM`.
+- The heading and the tab title are "Demo store".
+
+Why: a repeated click or a lost answer must never pay or top up twice, and the page shows only what the store answered.
+Rejected: automatic retries, pushing updates from the server, a placeholder for the sections that are not built.

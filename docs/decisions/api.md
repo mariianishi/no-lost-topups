@@ -119,3 +119,9 @@ Decision: `GET /history` answers `{balance_cents, operations, next_cursor}`.
 
 Why: one answer gives the page all it shows, and a cursor on the creation time stays right while operations are added.
 Known limitation: a top-up recovered later keeps its place in the list, so it can be beyond the first page.
+
+## 2026-12-28 The catalog and how the page reaches the API
+Decision: `GET /catalog` answers `{items: [{id, name, price_cents}]}` from the database, ordered by id, or 500 `internal_error`.
+The page calls `/api` on its own origin, and the Vite server forwards it to `API_URL`, `http://127.0.0.1:3000` when unset.
+Why: the page takes names and prices from the one place that charges them, and needs no CORS.
+Rejected: prices written into the page, CORS on the API.

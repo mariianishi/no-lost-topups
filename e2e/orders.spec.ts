@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, balance, order, resetOperator, setScenario, storeRows } from "./support.js";
+import { expect, test } from "@playwright/test";
+import { API, balance, makeBalance, order, resetOperator, setScenario, storeRows } from "./support.js";
 
 // The store API, the operator and the database of the Compose stack. The orders, top-ups and ledger
 // entries stay in the demo database.
@@ -14,18 +13,6 @@ test.beforeEach(async ({ request }) => {
 test.afterEach(async ({ request }) => {
     await resetOperator(request);
 });
-
-/** Buys while the balance covers headphones, and then tops up what is missing to the amount. */
-async function makeBalance(request: APIRequestContext, amountCents: number): Promise<void> {
-    let current = await balance();
-    while (current >= 8000) {
-        expect((await order(request, "headphones")).status).toBe("paid");
-        current = await balance();
-    }
-    const data = { amount_cents: amountCents - current, idempotency_key: randomUUID() };
-    expect((await request.post("/topups", { data })).status()).toBe(201);
-    await expect.poll(balance, { timeout: 15_000 }).toBe(amountCents);
-}
 
 test("of two $80 orders at once on a $100 balance one is paid and one rejected", async ({ request }) => {
     await makeBalance(request, 10_000);

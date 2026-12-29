@@ -1,0 +1,95 @@
+/* The dark theme of docs/design, which is the only one that is built. */
+:root {
+    --page: #232741;
+    --surface: #2e3354;
+    --text: #f5f6fd;
+    --muted: #c9cde4;
+    --line: #434968;
+    --line-strong: #5a6186;
+    --input-line: #8a91b8;
+    --link: #b0c8ff;
+    --blue: #1d4ed8;
+    --blue-tint: #33457a;
+    --blue-ink: #c2d5ff;
+    --orange: #c2410c;
+    --orange-tint: #5a3d34;
+    --orange-ink: #ffc4a3;
+    --purple: #5b21b6;
+    --purple-tint: #453a75;
+    --teal-tint: #24514f;
+    --teal-ink: #93e8dd;
+    --pink-tint: #5b3350;
+    --pink-ink: #ffb3d4;
+    --gold-tint: #574a26;
+    --gold-ink: #fbd985;
+    --selected: #4a3a44;
+    --disabled-bg: #434968;
+    --disabled-text: #c9cde4;
+    --pend: #ffd07a;
+    --pend-bg: #54451f;
+    --ok: #86efb0;
+    --ok-bg: #1f4a35;
+    --fail: #ffbcb8;
+    --fail-bg: #5a2e36;
+    --paid: #bbd0ff;
+    --paid-bg: #31406e;
+    --rej: #e4bdfb;
+    --rej-bg: #49325f;
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+#app {
+    padding: 14px 16px;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+}
+
+/* The one look of a disabled main button, whatever its section color. */
+button.action {
+    height: 44px;
+    border: 0;
+    border-radius: 8px;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+button.action:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
+}
+
+.muted {
+    color: var(--muted);
+}
+
+/* What went wrong, under or next to the control that caused it. */
+.problem {
+    margin: 0;
+    color: var(--fail);
+    font-size: 14px;
+}
