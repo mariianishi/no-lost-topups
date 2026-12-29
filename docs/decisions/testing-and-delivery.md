@@ -101,3 +101,23 @@ Decision:
 - T18 changes nothing in the README, which the `delivery` task writes.
 
 Why: a second buyer in the app is not in scope, and a real restart with a saved unprocessed event needs a hand write to the demo database.
+
+## 2026-12-29 How the load scenarios are run
+Decision:
+- The one command is `pnpm exec playwright test --config playwright.load.config.ts`, with Playwright as the runner and Node's `fetch` sending the requests.
+- It creates its data through the running API and mock operator, and writes nothing to the database itself.
+- It writes to the demo database `store`, as the end-to-end tests do.
+- It needs a freshly reset database, so every run creates the data again.
+- A missed speed target leaves the exit code 0, and a double credit or a negative balance makes it non-zero.
+- The quiet period before the burst is 10 s.
+- The command signs and sends the webhooks of the burst itself.
+- All 100 pending top-ups of the reconciliation scenario need a credit, and the periodic runs are off.
+- The payment of the targets is `POST /orders`, and the report prints the number of samples.
+- The history scenario reads 100 pages, one at a time.
+
+Why: data made through the API keeps every money rule, because the app is the only writer of it.
+A command that reports success after a money rule broke would hide the worst result it can find.
+
+Rejected: direct SQL as `store_owner`, which needs a new exception to the database rules.
+It comes back to the user if creating the data takes more than 15 minutes.
+Rejected: k6, autocannon or a new `pnpm` script, which each need a new tool or permission.

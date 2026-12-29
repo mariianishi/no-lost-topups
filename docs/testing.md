@@ -31,3 +31,6 @@ The Recovery check is `one run confirms what the operator has as paid, and flags
 In the stack, with a dropped webhook, it is `e2e/reconciliation.spec.ts`.
 The Restart check is `index.ts processes a saved event at startup, and a later one by its sweep` in `apps/api/src/webhooks/__tests__/startup.db.test.ts`.
 The Isolation check is `apps/api/src/__tests__/isolation.db.test.ts`.
+
+The load check of the targets in "Load targets" is in `load/`, and `playwright.load.config.ts` runs it.
+`pnpm test` runs only its unit tests, in `load/__tests__/`.

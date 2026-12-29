@@ -59,6 +59,19 @@ End-to-end check, in a real browser against the running stack, in this order:
 
 A failed run leaves its details in `test-results/`, which git ignores.
 
+Load check, the four load scenarios against the running stack, in this order:
+1. `./init.sh` starts the stack.
+   Close any page of the web app, because its history reads add noise to the measurements.
+2. `pnpm run db:reset` empties the demo database, so ask first.
+   Without it the load check stops before it writes anything.
+3. `pnpm exec playwright test --config playwright.load.config.ts` takes about 3 minutes.
+   It creates over 100,000 top-ups and ledger entries in `store` through the API and the mock operator, and signs webhooks with the placeholder secret of `.env.example`.
+   It prints MET or MISSED for each target, and last `load: <met> of 14 targets met`.
+   A missed target leaves the exit code 0.
+   A double credit, a negative balance, or a scenario that could not be measured makes it non-zero.
+   It switches the periodic reconciliation off and on again after, and leaves the scenario `deliver`, so after a killed run, run `./init.sh`.
+   `pnpm run db:reset` afterwards restores the demo data.
+
 Web page, by hand:
 - Open `http://localhost:5173/`, add money and pay for an item, which writes to `store`.
 - An agent drives it with `chrome-devtools-axi open http://localhost:5173/`, `snapshot` and `screenshot <absolute path>`.
