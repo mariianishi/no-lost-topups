@@ -7,7 +7,8 @@ This file passes context from one session to the next.
 ## How To Write
 
 The handoff is this file and the three files it links: [minor-findings.md](minor-findings.md), [agent-sessions.md](agent-sessions.md) and [standing-decisions.md](standing-decisions.md).
-Read all four at the start of a session, and update them at the end.
+`minor-findings.md` links one more file, [minor-findings-recent.md](minor-findings-recent.md).
+Read all of them at the start of a session, and update them at the end.
 Write one section for each of the headings below.
 In **Blockers And Decisions**, write down every important decision made during the session.
 This is a priority.
@@ -21,46 +22,50 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-29 16:10
+2026-12-29 20:00
 
 ## Done
 
-- The `load` category is complete and merged into `main` by pull request 7.
-  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/7
-  - `39f7c79`: T19, the load check of the four scenarios.
-  - `30aa36f`: T20, the stored balance, so that payments meet their target.
-  - `754a3ce`: the category summary, `docs/summaries/load.md`.
-- No `bug` task was added.
-- On `754a3ce` these passed: build, typecheck, lint, 915 tests, 41 end-to-end tests, the task list check, the Markdown length check, the debug-code grep and the tracked env file grep.
-  `./init.sh` ended with `Ready`.
-  The format check passed on the same files before that commit.
-- All 14 load targets were met in three runs in a row, see `docs/summaries/T20.md`.
+- T34, on `refactor/history-and-summaries`, pushed, not merged.
+  - `28e3a44`: History and the run list have a fixed height, one row per run, no sideways scroll, and the summaries are in category folders.
+  - `docs: summarize the web category`: the web summary names T34.
+- T21, the README, was done by another session.
+  It is on `feat/delivery` (`e1c09fb`, `7f8164b`), pushed, not merged.
+- `refactor/history-and-summaries` was created from `feat/delivery`, so it holds the T21 commits too.
+- The T34 evaluator passed: build, typecheck, lint, format check, 915 tests, 45 end-to-end tests, and the two buyer specs three times.
+- At the end of the session, build, typecheck, lint, format check, 915 tests, the task list check, the Markdown length check, the debug-code grep, the tracked env file grep and `./init.sh` passed.
+  The end-to-end tests were not run again, because no code changed after the evaluator.
 
 ## In Progress
 
 No task is `active` or `in_review`.
 
-The stack was left running with the periodic reconciliation on, and the demo data was reset.
+The stack was left running with the periodic reconciliation on, and the demo data was reset by the evaluator.
 It adds an empty run every 30 s.
 
-No temporary file of this session is left, the user approved deleting the last ones.
+Temporary files of this session, outside the repository, waiting for the user's yes to delete:
+- `e-*.png`, `f-empty.png` and `peer-handoff-points.md` in `/private/tmp/claude-501/s/918624606568/scratchpad/`
 
-Left outside the repository by an earlier session, for the user to delete, and not checked again:
+Left by earlier sessions, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
 - the Docker images of the scratch copies, such as `t02-fresh-api`
 
 ## Next Steps
 
-1. T21, the README, is the last planned task.
-   It goes on `feat/delivery`, created from `main`.
-2. Read "From T31", "From T33", "From T19" and "From T20" in [minor-findings.md](minor-findings.md) before T21 is detailed.
-3. T21 shows `pnpm test headline-race` as the one command of the headline check.
-   It says that a broken safeguard shows as a failed test and not as a count above 0, see `docs/summaries/T17.md`.
-4. T21 also covers the load check, which T20 could not add to a README that did not exist.
+1. The user merges.
+   `feat/delivery` first, or only `refactor/history-and-summaries`, which contains it.
+2. Two end-to-end tests failed once, in a run of the `delivery` session at 18:50-18:57, before this session touched the stack.
+   - `buyer-topup` "a slow double click on Add money adds one top-up": `page.goto` timed out.
+   - `operator-webhooks` "sent 4 times and then given up": a gap of 7019 ms against a bound of 5000 ms, because the attempt to the stopped `api` took 5014 ms (`timeout`) instead of failing at once.
+   Both passed in the two full runs of T34.
+   Likely flaky, and no `bug` task was added.
+3. The user checks that reviewers can access the repository, and attaches the export of the AI sessions.
+4. No planned task is left in `task-list.json`.
 
 ## Minor Findings
 
-See [minor-findings.md](minor-findings.md).
+See [minor-findings.md](minor-findings.md) and [minor-findings-recent.md](minor-findings-recent.md).
+Two findings of T33 about the run list were removed, because T34 fixed them.
 
 ## Agent Sessions
 
@@ -72,20 +77,23 @@ No blockers.
 No deadline date is written in the docs.
 
 Decided by the user in this session:
-- The ten choices of how the load scenarios are run.
-- T20 was built before T21, with a stored `buyer.balance_cents`, see `docs/decisions/data-integrity.md` and `database.md`.
-- The payment target during a reconciliation run changed, after a miss, to under twice the idle p95 or under 20 ms.
-- For the `load` loop only: pushing `feat/load` after each passed task and summary, and `pnpm run db:reset` by the main chat and the generator.
+- One task, T34, for both the page change and the summaries, although a task has one outcome.
+- A branch named `refactor/...`, not `feat/<category>`.
+- No horizontal scrollbar anywhere, added while T34 was being built.
+  A long run line is cut with "…" and shows in full on hover.
+- `git mv`, the push of the branch, and the change of `docs/decisions/product.md`.
+
+Chosen by the agents, for the user to change:
+- History 480px, the run list 210px, the right column 340px.
 
 To know:
-- The T20 evaluator had a command that wrote to a file refused by the guard, which said not to try another way, and then ran `./init.sh` without the file.
-  The main chat ran that step again afterwards.
-- Commands outside the allow list ran without asking: `sed`, `date` and `uniq` by the main chat and the generator, and `echo` by the generator.
-  The main chat used `sed -i` for doc edits, including approved ones in `docs/decisions/`.
-- A web page open on `localhost:5173`, not opened by the evaluator, read the history about once a second during the load rounds.
+- Two sessions shared this checkout and stack, and their runs overlapped from 18:59.
+  Use one checkout for each session, or check `ListAgents` before switching branches.
+- `git fetch` and `mkdir` were run by the main chat without asking, and neither is on the allow list.
 - A `store` database with entries from before T20 is upgraded with `docker compose down`, then `./init.sh`.
 - Edit `task-list.json` with the Edit tool, because `jq` changes its layout.
 - A Bash command that only mentions the env file in a text it writes can be refused by the deny rules.
 - `./init.sh` recreates `api`, `operator` and `web` on every run, which disturbs anyone else using the stack.
+- `chrome-devtools-axi` draws no scrollbars, and its `click` fails with `STALE_REF` on this page.
 
 Still valid from earlier sessions: see [standing-decisions.md](standing-decisions.md).

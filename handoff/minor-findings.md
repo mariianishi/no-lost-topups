@@ -1,6 +1,7 @@
 # Minor Findings
 
 Part of [session-handoff.md](session-handoff.md).
+Newer findings are in [minor-findings-recent.md](minor-findings-recent.md).
 
 From T03:
 - A top-up or order id that is not a UUID gives a wrapped Postgres error from `appendLedgerEntry`, not the "no such" refusal.
@@ -76,7 +77,7 @@ From T08:
 From T09:
 - The log line `webhook not credited` with `no_topup` names neither the payment id nor the reference, which makes a manual review harder.
 - The filter `topups` in step b of the T09 verification also matches the folder name `no-lost-topups`, so every end-to-end spec ran three times.
-- `docs/summaries/operator.md` still says that every webhook attempt ends with 404 until T09.
+- `docs/summaries/operator/operator.md` still says that every webhook attempt ends with 404 until T09.
 - `POST /webhooks` does not limit the size of the body.
   Read in the code, not tried.
 - `webhook processing failed` is logged as `error` when the second transaction finds nothing to count, even when another processor already handled the event.
@@ -116,8 +117,6 @@ From T31:
   For the load tasks.
 
 From T33:
-- At 1000 wide and less a run line fits in one row, so the run list shows about 8 lines and not about five.
-- At 1366 x 768 the run list is cut in the padding of the 6th line, so five whole lines can look like the complete list.
 - Clicking by element name on the page fails with `STALE_REF`, because the page re-reads every 2 s.
   Write future hand checks with keys, or with a new snapshot just before the click.
 
