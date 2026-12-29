@@ -6,6 +6,7 @@ import { appendLedgerEntry } from "../../db/ledger.js";
 import { resetDatabase } from "../../db/reset.js";
 import { APP_ROLE } from "../../db/roles.js";
 import { DEMO_BUYER_ID } from "../../db/seed.js";
+import { waitingSessions } from "../../db/test-support/locks.js";
 import { connectAsApp, connectAsOwner } from "../../db/test-support/test-database.js";
 import { addTopup, logged, SETTINGS, silenceLogger } from "../../webhooks/test-support/webhook-fixtures.js";
 
@@ -157,15 +158,6 @@ async function insertConfirmed(tx: Transaction): Promise<string> {
     return topup!.id;
 }
 
-/** How many sessions of the test database wait for a lock that another one holds. */
-async function waitingSessions(): Promise<number> {
-    const [row] = await owner<{ count: number }[]> /* sql */ `
-        select count(*)::int as count from pg_stat_activity
-        where datname = current_database() and cardinality(pg_blocking_pids(pid)) > 0
-    `;
-    return row!.count;
-}
-
 describe("the operations and the balance", () => {
     test("an empty history has a balance of 0 and no next page", async () => {
         expect(await get()).toEqual({ status: 200, body: { balance_cents: 0, operations: [], next_cursor: null } });
@@ -245,7 +237,10 @@ describe("the operations and the balance", () => {
         const response = get();
         try {
             // Well within the lock timeout of the app.
-            await vi.waitFor(async () => expect(await waitingSessions()).toBe(1), { timeout: 1_500, interval: 20 });
+            await vi.waitFor(async () => expect(await waitingSessions(owner)).toBe(1), {
+                timeout: 1_500,
+                interval: 20,
+            });
         } finally {
             released.resolve();
             await writer;
