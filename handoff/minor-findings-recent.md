@@ -1,6 +1,13 @@
-# Minor Findings, from T21 and T34
+# Minor Findings, from T21, T34 and T35
 
 Part of [minor-findings.md](minor-findings.md).
+
+From T35, cancelled by the user before it was checked:
+- `buyer-topup` "a slow double click on Add money adds one top-up" is probably flaky: once `page.goto` timed out waiting for `load`.
+  A hanging Google Fonts request is the likely cause, not proven.
+- `operator-webhooks` "sent 4 times and then given up" is flaky: an attempt to the stopped `api` sometimes hangs for 5 s, and the test counts it in the retry delay, 7019 ms against a bound of 5000 ms.
+- The font stylesheet of `apps/web/index.html` blocks rendering, so a font host that hangs would likely leave a blank page.
+  Not tried.
 
 From T21, sent by the session that ran the `delivery` loop, and not checked again:
 - In the generator's load seeding (13:02:46Z), six credits hit the statement timeout on `update buyer set balance_cents`, were retried and credited.

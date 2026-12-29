@@ -120,6 +120,9 @@ The `delivery` loop, in another session:
 - T21, planner: `a70adc4ecb53f3cab`
 - T21, generator: `af51aeec51a7d24e0`
 - T21, evaluator: `a4d2f9de83c7fde3b`
+- Main chat of that session: `4c81df90-d9a6-4bf6-9ecf-f16db82fa906`
+- T35, planner (detail mode), in the same main chat: `a9fad784121cfb658`
+- T35, generator, stopped: `a9c6a4a705363cf78`
 
 The session of the `refactor/history-and-summaries` branch:
 
