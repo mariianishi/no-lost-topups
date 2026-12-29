@@ -65,7 +65,6 @@ From T07:
 - For T08: under the `fail` scenario, creating a payment returns a `failed` payment.
 - For T09 and T12: a resent webhook does not cancel an earlier one that is still retrying, so an older version of a payment can arrive after a newer one.
 - A test in `e2e/operator-payments.spec.ts` resets only at the end of its body, so a failure midway leaves its payment in the operator.
-- For T31, which replaced T16: the browser needs a way to reach the operator.
 - The test webhook receiver is partly duplicated between `webhooks.test.ts` and `scenarios.test.ts`, and the log reader between two e2e specs.
 
 From T08:
@@ -73,7 +72,6 @@ From T08:
   Read in the code, not tried.
 - A `DATABASE_URL` exported in the user's shell overrides `.env` for the `api` container.
   From Compose's precedence rules, not run.
-- For the web tasks: after a 503 the page has to keep the idempotency key and repeat with it, or a payment the operator never received is not created.
 
 From T09:
 - The log line `webhook not credited` with `no_topup` names neither the payment id nor the reference, which makes a manual review harder.
@@ -101,5 +99,24 @@ From T12:
 - A run logs nothing for a `failed` top-up older than 24 hours whose payment succeeded, so money taken and not credited would go unnoticed.
   It is final by the decision of 2026-12-26.
 
-From T13:
-- For T31: each periodic run is recorded, so the 20 newest runs can all be empty, and a list of recovered operations has to look past them.
+From T30 and T32:
+- At 390 wide, the gap between title and badge is about 16 px on one-line History rows and about 8 px on two-line rows (`HistoryRow.vue`).
+- At 390 wide, the header steps wrap and leave "history" alone on the second line (`AppHeader.vue`).
+- "Run and verify" gives `chrome-devtools-axi emulate` for phone width, but no way back to `resize`, which fails while an emulation is active.
+- The picture of an unknown catalog item is a fallback that no decision names.
+- History shows raw reason codes such as `not_found` to the buyer, as the design does.
+- A 500 from the API reads "No answer from the store" on the page.
+- `pnpm test` failed on two slow runs, in `schema.db.test.ts` and `scenarios.test.ts`, and it was not reproduced.
+  No time limit was changed.
+
+From T31:
+- In the Mock operator panel, "DEV TOOL" sits about 4 px closer to the title than in the mockup (`.dev` in `MockOperatorSection.vue` is `block`, the design uses `inline-block`).
+- At 390 wide, the Recovered tag of a History row wraps under the name instead of beside it.
+- No index serves `GET /reconciliation/runs?recovered=true`, so each open page may read back over many empty periodic runs every 2 s.
+  For the load tasks.
+
+From T33:
+- At 1000 wide and less a run line fits in one row, so the run list shows about 8 lines and not about five.
+- At 1366 x 768 the run list is cut in the padding of the 6th line, so five whole lines can look like the complete list.
+- Clicking by element name on the page fails with `STALE_REF`, because the page re-reads every 2 s.
+  Write future hand checks with keys, or with a new snapshot just before the click.

@@ -12,6 +12,8 @@ Still valid from earlier sessions:
 - The user starts Docker themself.
 - The evaluator runs only approved commands, enforced by a hook.
   Per-task extra commands go into `.claude/hooks/evaluator-approved.txt`, only with the user's approval.
+  The one permanent line there is `pnpm run db:reset`, for the demo database only.
+- Nothing in `docs/decisions/` changes while an evaluator runs, because it judges the code against them.
 - The guards' parsing of commands is not patched further.
 - Postgres is on host port 5434, because other projects hold 5432 and 5433.
 - How findings are sorted, the bug task limits and the order of work are in "Work" in the Rules in `AGENTS.md`.

@@ -79,3 +79,20 @@ From earlier sessions:
 - T22, planner (detail mode): `a5d286ad0a2be3f0d`
 
 The agent runs that planned the backlog in an earlier session were not recorded here.
+
+The `web` session:
+
+- Main chat: `4c81df90-d9a6-4bf6-9ecf-f16db82fa906`, with session files also under `90e44055-39a6-4fe5-b1a4-88a994ee1aa3`
+- T30, planner (detail mode): `aa8af970f0dee0811`
+- T30, generator: `a10aba740047c08ea`
+- T30, evaluator: `a22a22ca5413b66bc`
+- T32, planner (detail mode): `a348d8f8e16af976f`
+- T32, generator, stopped by the user: `a067750c0910268e0`
+- T32, evaluator, stopped by the user's request: `a29c6f5e11868e84b`
+- T32, evaluator (also T30): `a36263e8bc21155a6`
+- T31, planner (detail mode): `ab8010f0920b83736`
+- T31, generator: `a9cda7880b5e78ae6`
+- T31, evaluator: `a32b3bc341d89bca2`
+- T33, planner (detail mode): `a69d73551e2061681`
+- T33, generator: `af137c2eb8fba9a1d`
+- T33, evaluator (also T31): `a2fda9e386aee48e3`
