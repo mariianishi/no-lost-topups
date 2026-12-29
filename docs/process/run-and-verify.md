@@ -3,7 +3,7 @@
 Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 
 There is a stack to run: Postgres, the store API, the mock operator and the web app, in Docker Compose.
-The API answers a health check, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST` and `GET /reconciliation/runs` and `GET` and `PUT /reconciliation/schedule`, the web page is a placeholder, and the mock operator creates and lists payments and sends their webhooks.
+The API answers a health check, `GET /catalog`, `POST /topups`, `POST /webhooks`, `POST /orders`, `GET /history`, `POST` and `GET /reconciliation/runs` and `GET` and `PUT /reconciliation/schedule`, the web page has Add money, Shop, History, Reconciliation and Mock operator, and the mock operator creates and lists payments and sends their webhooks.
 Every command here was run from the repository root.
 The Node and pnpm versions are pinned in the root `package.json`.
 
@@ -14,7 +14,8 @@ Install and start:
 - `docker compose down -v` also deletes the data, so ask first.
 
 Addresses, on 127.0.0.1 only:
-- web app `http://localhost:5173/`
+- web app `http://localhost:5173/`, which forwards `/api` to the API at `API_URL`, and `/operator/scenario`, the one operator path, to `OPERATOR_URL`
+- `curl -i http://localhost:5173/operator/scenario` answers the operator's scenario through the web app
 - API `http://localhost:3000/health`
 - mock operator `http://localhost:3001/health`
 - Postgres `127.0.0.1:5434`, with the demo database `store` and the test database `store_test`
@@ -56,7 +57,13 @@ End-to-end check, in a real browser against the running stack, in this order:
 
 A failed run leaves its details in `test-results/`, which git ignores.
 
+Web page, by hand:
+- Open `http://localhost:5173/`, add money and pay for an item, which writes to `store`.
+- An agent drives it with `chrome-devtools-axi open http://localhost:5173/`, `snapshot` and `screenshot <absolute path>`.
+  `chrome-devtools-axi emulate --viewport 390x844x1` gives the phone width, which `resize` does not.
+
 Store API, by hand:
+- `curl http://localhost:3000/catalog` lists the three items and their prices, and `curl http://localhost:5173/api/catalog` answers the same through the web app.
 - `curl -H 'content-type: application/json' -d '{"amount_cents":5000,"idempotency_key":"demo-key-1"}' http://localhost:3000/topups` creates a pending top-up with its operator payment, and writes to `store`.
   The same command again returns that top-up with status 200.
 - `POST /webhooks` takes only events signed with `WEBHOOK_SECRET`.
@@ -69,6 +76,7 @@ Store API, by hand:
   `curl "http://localhost:3000/history?cursor=<next_cursor>"` answers the next page.
 - `curl -X POST http://localhost:3000/reconciliation/runs` makes a reconciliation run and answers 201 with what it recovered, and writes to `store`.
   `curl http://localhost:3000/reconciliation/runs` lists the runs, newest first.
+  `curl "http://localhost:3000/reconciliation/runs?recovered=true"` lists only the runs that recovered something.
 - The stack makes a run by itself every 30 s, or every `RECONCILIATION_INTERVAL_MS`, which also writes to `store`.
   `curl http://localhost:3000/reconciliation/schedule` shows the switch, and `curl -X PUT -H 'content-type: application/json' -d '{"enabled":false}' http://localhost:3000/reconciliation/schedule` turns it off until the API restarts.
 
@@ -84,6 +92,7 @@ Mock operator, by hand:
 
 Data and logs:
 - `pnpm run db:reset` restores the seed data of the demo database and resets the mock operator, so ask first.
+  Only the evaluator has a standing approval for it, on the demo database.
   It needs the stack running: if the operator cannot be reached, it fails after the database was reset.
 - `./scripts/db-query.sh store "select name, price_cents from catalog_item"` queries the database as `agent_readonly`, and `store_test` is the other database.
   Agents query with this script, see "Postgres queries, every agent" in `permissions.md` for what enforces it and what does not.
@@ -100,9 +109,6 @@ The environment variables are listed in `.env.example`.
 `DATABASE_SERVER` stays empty on the host, and Compose sets it for the `api` service.
 A database URL takes no `?` parameters, and all of them must write the same host and port, or `./init.sh` fails.
 A `.env` or a database volume from before the `store_app` role does not work: run `cp .env.example .env`, which only the user can, and `docker compose down -v`.
-
-Not available yet, and added by the task that creates it, with commands that were run:
-- driving the UI in a browser by hand
 
 When the README exists, this section links to it and does not repeat its commands.
 Keep `init.sh` and `.claude/settings.json` in line with what is written here.

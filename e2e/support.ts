@@ -60,6 +60,21 @@ export async function order(request: APIRequestContext, catalogItemId: string): 
     return (await response.json()) as Order;
 }
 
+/**
+ * Buys while the balance covers headphones, and then tops up what is missing to the amount, on a
+ * request whose base URL is the store API. The operator has to deliver its webhooks.
+ */
+export async function makeBalance(request: APIRequestContext, amountCents: number): Promise<void> {
+    let current = await balance();
+    while (current >= 8000) {
+        expect((await order(request, "headphones")).status).toBe("paid");
+        current = await balance();
+    }
+    const data = { amount_cents: amountCents - current, idempotency_key: randomUUID() };
+    expect((await request.post("/topups", { data })).status()).toBe(201);
+    await expect.poll(balance, { timeout: 15_000 }).toBe(amountCents);
+}
+
 /** The rows of a query on the demo database, read as agent_readonly. */
 export async function storeRows(select: string): Promise<unknown[]> {
     const query = /* sql */ `select coalesce(jsonb_agg(found), '[]') from (${select}) as found`;

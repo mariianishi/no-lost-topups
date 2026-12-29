@@ -124,8 +124,8 @@ async function run(): Promise<Run> {
     return response.body as Run;
 }
 
-async function listRuns(cursor?: string): Promise<{ runs: Run[]; next_cursor: string | null }> {
-    const response = await send(`/reconciliation/runs${cursor === undefined ? "" : `?cursor=${cursor}`}`);
+async function listRuns(query: Record<string, string> = {}): Promise<{ runs: Run[]; next_cursor: string | null }> {
+    const response = await send(`/reconciliation/runs?${new URLSearchParams(query).toString()}`);
     expect(response.status).toBe(200);
     return response.body as { runs: Run[]; next_cursor: string | null };
 }
@@ -501,7 +501,7 @@ describe("how far a run and the list reach", () => {
 
         expect(first.runs).toEqual(made.slice(1).reverse());
         expect(first.next_cursor).toEqual(someText);
-        const second = await listRuns(first.next_cursor!);
+        const second = await listRuns({ cursor: first.next_cursor! });
         expect(second).toEqual({ runs: [made[0]], next_cursor: null });
         expect(second.runs[0]!.recovered).toEqual([credit(topup)]);
     });
@@ -523,6 +523,49 @@ describe("how far a run and the list reach", () => {
             expect(response).toEqual({ status: 400, body: { error: "invalid_request" } });
         },
     );
+
+    /** A run that recovers one new top-up. */
+    async function recover(): Promise<Run> {
+        const topup = await addTopup(sql);
+        pay(topup.id);
+        const made = await run();
+        expect(made.recovered).toEqual([credit(topup)]);
+        return made;
+    }
+
+    test("with recovered=true an old run that recovered is found behind 21 that did not", async () => {
+        const recovering = await recover();
+        for (let count = 0; count < 21; count += 1) await run();
+
+        const filtered = await listRuns({ recovered: "true" });
+
+        expect(filtered).toEqual({ runs: [recovering], next_cursor: null });
+        expect((await listRuns()).runs.map(({ id }) => id)).not.toContain(recovering.id);
+    });
+
+    test("with recovered=true 21 runs that recovered are 20 and then 1, also one that did not finish", async () => {
+        const made: Run[] = [];
+        for (let count = 0; count < 21; count += 1) {
+            made.push(await recover());
+            await run();
+        }
+        // As a run that failed after its credit is left.
+        await owner /* sql */ `update reconciliation_run set finished_at = null where id = ${made[1]!.id}`;
+        made[1] = { ...made[1]!, finished_at: null };
+
+        const first = await listRuns({ recovered: "true" });
+
+        expect(first.runs).toEqual(made.slice(1).reverse());
+        expect(first.next_cursor).toEqual(someText);
+        const second = await listRuns({ recovered: "true", cursor: first.next_cursor! });
+        expect(second).toEqual({ runs: [made[0]], next_cursor: null });
+    });
+
+    test.each(["false", "yes", ""])('recovered="%s" gets 400', async (recovered) => {
+        const response = await send(`/reconciliation/runs?recovered=${recovered}`);
+
+        expect(response).toEqual({ status: 400, body: { error: "invalid_request" } });
+    });
 });
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

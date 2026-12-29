@@ -74,13 +74,14 @@ Decision: all amounts are integer cents in USD.
 Why: avoids floating point errors, and one currency is enough.
 Rejected: floats, multi-currency.
 
-## Updated 2026-12-26: Agents read the database and never change it
+## Updated 2026-12-29: Agents read the database and never change it
 Decision: agents have read-only access to the database, and fix wrong data only through a fix.
 - Agents query the development database with a read-only role, `agent_readonly`, which has SELECT only.
 - Agents never run INSERT, UPDATE, DELETE, TRUNCATE, DROP, or ALTER against it, even to repair data.
 - Wrong data is fixed by a `bug` task: a code change or a migration, tested and verified in the loop.
 - Tests write only to the one fixed test database, whose name ends with `_test`, see testing-and-delivery.md.
 - Resetting the demo data uses the documented reset command, and asks first.
+  The one exception: the evaluator may run it on the demo database `store` without asking each time, because an evaluation ends with it.
 
 Why: a hand edit skips the ledger rules (append-only, one credit per top-up, one debit per order), leaves no trace, and hides the bug that produced the bad data.
 A fix in code or a migration is reviewed, tested, and repeatable.

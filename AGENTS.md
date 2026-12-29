@@ -55,6 +55,7 @@ The checklist is in [session-exit.md](docs/process/session-exit.md), imported he
 - Ask the user before any of these:
   - editing a protected file: `docs/decisions/`, `.claude/` with its permissions and hooks, `permissions.md`, `init.sh`, and `scripts/check-task-list.sh`
   - deleting data that is not test data, such as the demo database or a Docker volume
+    The one exception is the evaluator's reset of the demo database, see "Database".
   - changing a requirement in `docs/task.md` or `docs/product.md`
 
 ### Docs and scope
@@ -84,6 +85,7 @@ The checklist is in [session-exit.md](docs/process/session-exit.md), imported he
 - Tests write only to the one fixed test database, whose name ends with `_test`.
   The one exception: end-to-end tests drive the running stack, and so write to the demo database, see `docs/decisions/testing-and-delivery.md`.
 - Resetting the demo data uses the documented reset command, and asks first.
+  The one exception: the evaluator has a standing approval for `pnpm run db:reset`, on the demo database `store` only.
 
 ### Git
 - Work for a category goes on its own branch, named `feat/<category>`, for example `feat/foundation`.

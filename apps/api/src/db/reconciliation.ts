@@ -71,19 +71,19 @@ export function readLastSuccessfulStart(sql: Database): ResultAsync<Date | undef
 }
 
 /**
- * At most `limit` runs, newest first, with what each recovered. With `id` only that run, and with
- * `before` only the runs older than the one with that id. One statement, so the count of a run and
- * its entries agree also while it is running.
+ * At most `limit` runs, newest first, with what each recovered. With `id` only that run. Otherwise
+ * `before` keeps only the runs older than the one with that id, and `recoveredOnly` only the runs
+ * that recovered something. One statement, so the count of a run and its entries agree also while it
+ * is running.
  */
-export function readRuns(
-    sql: Database,
-    { id, before, limit }: { id?: string; before?: string | undefined; limit: number },
-): ResultAsync<Run[], Error> {
+export function readRuns(sql: Database, { id, before, recoveredOnly, limit }: RunsQuery): ResultAsync<Run[], Error> {
     const which = id
         ? sql /* sql */ `where id = ${id}`
-        : before
-          ? sql /* sql */ `where id < ${before}`
-          : sql /* sql */ ``;
+        : sql /* sql */ `
+        where true
+          ${before ? sql /* sql */ `and id < ${before}` : sql /* sql */ ``}
+          ${recoveredOnly ? sql /* sql */ `and recovered_count > ${0}` : sql /* sql */ ``}
+      `;
     const run = async () => {
         const rows = await sql<Run[]> /* sql */ `
       select run.id, run.trigger, run.started_at, run.finished_at, run.recovered_count,
@@ -109,6 +109,14 @@ export function readRuns(
 
 /** What started a run. */
 export type Trigger = "manual" | "periodic";
+
+/** Which runs to read. */
+export interface RunsQuery {
+    id?: string;
+    before?: string | undefined;
+    recoveredOnly?: boolean;
+    limit: number;
+}
 
 /** A run as the store shows it. */
 export interface Run {
