@@ -26,7 +26,9 @@ The user needs it to say which export file belongs to which agent.
 ## Done
 
 - The `reconciliation` category is merged into `main` by pull request 4.
-- The `web` category is complete and pushed on `feat/web`, and not merged.
+- The `web` category is complete and merged into `main` by pull request 5.
+  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/5
+  The rule that the user merges still holds.
   - `37adaf1`: the standing approval of the evaluator for `pnpm run db:reset`.
   - `4331f5d`: T30 and T32, the shop page and `GET /catalog`.
   - `da63b5f`: T31 and T33, the Reconciliation and Mock operator sections.
@@ -50,10 +52,9 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. The user merges `feat/web` into `main`.
-2. By "Deadline order", the next tasks are T17, T19 and T21, then the optional T20 and T18.
-   T17 goes on `feat/integration`, created from `main` after the merge.
-3. Read "From T31" and "From T33" in [minor-findings.md](minor-findings.md) before T19 and T21 are detailed.
+1. By "Deadline order", the next tasks are T17, T19 and T21, then the optional T20 and T18.
+   T17 goes on `feat/integration`, created from `main`.
+2. Read "From T31" and "From T33" in [minor-findings.md](minor-findings.md) before T19 and T21 are detailed.
 
 ## Minor Findings
 
