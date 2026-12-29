@@ -72,7 +72,7 @@ pnpm run db:reset
   A broken safeguard shows as a failed test, not as a count above 0, because the database itself refuses a second credit.
 - Concurrency check, one test alone: `two orders at once on a balance for one give one paid and one rejected` passes.
   Two $80 orders arrive at the same time on a balance of $100.
-- End-to-end tests: they drive the running stack in Chromium, downloaded once per machine, and end with `41 passed`.
+- End-to-end tests: they drive the running stack in Chromium, downloaded once per machine, and end with `45 passed`.
   They take about 4 minutes and leave their data in `store`.
 - Load check: it takes about 3 minutes, needs the reset before it and no open web page, and ends with `load: <met> of 14 targets met`.
   A missed speed target still exits 0, but a double credit or a negative balance does not.
