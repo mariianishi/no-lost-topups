@@ -114,3 +114,16 @@ The `load` loop, in the same main chat:
 - T20, planner (detail mode): `a770eabcca49136b1`
 - T20, generator: `a679ec9f0daa5bd98`
 - T20, evaluator: `a27d2344a9850f03c`
+
+The `delivery` loop, in another session:
+
+- T21, planner: `a70adc4ecb53f3cab`
+- T21, generator: `af51aeec51a7d24e0`
+- T21, evaluator: `a4d2f9de83c7fde3b`
+
+The session of the `refactor/history-and-summaries` branch:
+
+- Main chat: `17ef2dc7-a7cd-45b2-8b1c-32b60c98a4de`
+- T34, planner (backlog and detail mode): `a94e78967fe5eb900`
+- T34, generator: `aadf31afaf77db20b`
+- T34, evaluator: `a50e52f87c156678e`

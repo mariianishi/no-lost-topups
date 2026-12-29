@@ -5,7 +5,8 @@ Part of [session-handoff.md](session-handoff.md).
 Still valid from earlier sessions:
 - The user merges. The main chat merged pull requests 1 to 7, each because the user asked for that one.
 - Pull request descriptions have no "Generated with Claude Code" line, and commits no agent co-author.
-- Each finished category gets a summary in `docs/summaries/`.
+- Summaries are in one folder per category, `docs/summaries/<category>/`, with the category summary next to its task summaries.
+- History and the run list have a fixed height and never scroll sideways, see `docs/decisions/product.md`.
 - A Markdown file has at most 150 lines, checked by `./scripts/check-md-lines.sh`.
 - `cp .env.example .env` stays off the ask list, and the deny rule for `.env` stays.
   Only the user copies it.

@@ -44,7 +44,7 @@ main {
 
 .board {
     display: grid;
-    grid-template-columns: 360px minmax(0, 1fr) 300px;
+    grid-template-columns: 360px minmax(0, 1fr) 340px;
     gap: 14px;
     align-items: start;
 }

@@ -27,7 +27,7 @@ The rules here count as rules there.
 - Show the table again whenever tasks are added or cancelled.
 
 ### Task summaries
-- After each task passes evaluation, and before committing it, write `docs/summaries/<task ID>.md` in simple words:
+- After each task passes evaluation, and before committing it, write `docs/summaries/<category>/<task ID>.md`, in the folder of the task's category, in simple words:
   - What was built
   - How to try it myself: exact steps and expected results
   - Bugs found: cause, fix, and the test that covers it
@@ -36,7 +36,7 @@ The rules here count as rules there.
   Only report what you actually ran or checked.
 
 ### Category summaries
-- After a category is complete, see "Running the task loop", write `docs/summaries/<category>.md`, for example `docs/summaries/foundation.md`.
+- After a category is complete, see "Running the task loop", write `docs/summaries/<category>/<category>.md`, next to its task summaries, for example `docs/summaries/foundation/foundation.md`.
   It has the same four parts and the same limits as a task summary, for the category as a whole.
 - Commit it on the category's branch as `docs: summarize the <category> category` and push it, before reporting the category as finished.
 

@@ -6,7 +6,7 @@ T17 and T18 are both `done`, with no `bug` task.
 - The headline check: a late webhook and a reconciliation run race on one top-up 100 times, with no double credit.
 - Race checks for a webhook event sent twice, a manual run against the timer, and a stale failed webhook against reconciliation.
 - A check that two buyers' balances and histories stay separate.
-- [testing.md](../testing.md) names the test behind the headline, race, recovery, restart and isolation checks.
+- [testing.md](../../testing.md) names the test behind the headline, race, recovery, restart and isolation checks.
 - Only tests, test helpers and docs changed, and no product code.
 
 ## How to try it myself

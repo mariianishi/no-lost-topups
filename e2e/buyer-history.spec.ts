@@ -3,6 +3,9 @@ import { API, order, storeRows } from "./support.js";
 
 // The History section of the page of the Compose stack. The orders stay in the demo database.
 
+// A headless browser hides its scrollbars. These tests measure what a buyer sees, with them.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+
 /** Orders until the buyer has at least this many top-ups and orders. */
 async function makeOperations(api: APIRequestContext, count: number): Promise<void> {
     const operations = await storeRows(/* sql */ `
@@ -13,10 +16,10 @@ async function makeOperations(api: APIRequestContext, count: number): Promise<vo
     for (let missing = count - operations.length; missing > 0; missing--) await order(api, "phone-case");
 }
 
-/** Answers every read of the history with these operations. */
-async function answerHistory(page: Page, operations: unknown[]): Promise<void> {
+/** Answers every read of the history with these operations, and says whether there are older ones. */
+async function answerHistory(page: Page, operations: unknown[], nextCursor: string | null = null): Promise<void> {
     await page.route("**/api/history*", (route) =>
-        route.fulfill({ json: { balance_cents: 0, operations, next_cursor: null } }),
+        route.fulfill({ json: { balance_cents: 0, operations, next_cursor: nextCursor } }),
     );
 }
 
@@ -46,6 +49,20 @@ const settled = (id: string, type: "topup" | "order", amount: number, status: st
     recovered: false,
     created_at: "2026-01-01T12:00:00.000Z",
 });
+
+const paidOrders = (count: number) =>
+    Array.from({ length: count }, (_, index) => settled(String(count - index), "order", 8000, "paid", -8000));
+
+/** How high the box is, how much of what it holds is out of view, and the width of its scrollbar. */
+const measureBox = (box: Locator) =>
+    box.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        hidden: element.scrollHeight - element.clientHeight,
+        below: element.scrollHeight - element.clientHeight - element.scrollTop,
+        sideways: element.scrollWidth - element.clientWidth,
+        scrollbar: (element as HTMLElement).offsetWidth - element.clientWidth,
+        scrolled: element.scrollTop,
+    }));
 
 /** Where the badge and the amount of each history row are, and what of a row is drawn over or cut. */
 const measureRows = (rows: Locator) =>
@@ -171,7 +188,80 @@ test("the badges and amounts of all rows line up, however large an amount is", a
         expect.soft(clipped, `clipped amounts ${at}`).toEqual([]);
         expect.soft(overlaps, `overlaps ${at}`).toEqual([]);
         expect.soft(await sideways(page), `sideways ${at}`).toBe(0);
+        // The rows are in a box that scrolls, so the page alone does not show that they fit.
+        const box = await measureBox(page.getByRole("group", { name: "Operations" }));
+        expect.soft(box.sideways, `box sideways ${at}`).toBeLessThanOrEqual(0);
     }
+});
+
+test("the box of the history has one height, however many operations it holds", async ({ page }) => {
+    const box = page.getByRole("group", { name: "Operations" });
+    const cases = [
+        { count: 0, cursor: null, says: "No operations yet. Top up to get started.", overflows: false },
+        { count: 2, cursor: null, says: "No older operations", overflows: false },
+        { count: 200, cursor: "older", says: "Load more", overflows: true },
+    ];
+
+    for (const [width, height] of [
+        [1366, 768],
+        [390, 844],
+    ] as const) {
+        await page.setViewportSize({ width, height });
+        for (const { count, cursor, says, overflows } of cases) {
+            await answerHistory(page, paidOrders(count), cursor);
+
+            await page.goto("/");
+
+            const at = `with ${count} operations at ${width}px`;
+            await expect(box).toContainText(says);
+            await expect(box.getByRole("listitem")).toHaveCount(count);
+            const measured = await measureBox(box);
+            expect(Math.abs(measured.height - 480), `height ${at}`).toBeLessThanOrEqual(1);
+            expect(measured.hidden > 0, `overflow ${at}`).toBe(overflows);
+            expect(measured.scrollbar > 0, `scrollbar ${at}`).toBe(overflows);
+            expect(measured.sideways, `box sideways ${at}`).toBeLessThanOrEqual(0);
+            expect(await sideways(page), `sideways ${at}`).toBe(0);
+        }
+    }
+});
+
+test("a history that cannot be read says so inside its box", async ({ page }) => {
+    await page.route("**/api/history*", (route) => route.fulfill({ status: 500, json: { error: "internal_error" } }));
+
+    await page.goto("/");
+
+    const box = page.getByRole("group", { name: "Operations" });
+    await expect(box).toContainText("Cannot load the history. Trying again.");
+    expect(Math.abs((await measureBox(box)).height - 480)).toBeLessThanOrEqual(1);
+});
+
+test("the history is scrolled with the keyboard, and stays where it was scrolled to", async ({ page }) => {
+    await answerHistory(page, paidOrders(200));
+    await page.goto("/");
+    const box = page.getByRole("group", { name: "Operations" });
+    const rows = box.getByRole("listitem");
+    await expect(rows).toHaveCount(200);
+    const pay = page.getByRole("button", { name: "Pay" });
+    await expect(pay).toBeEnabled();
+    await pay.focus();
+
+    await page.keyboard.press("Tab");
+
+    await expect(box).toBeFocused();
+    await expect(box).toHaveCSS("outline-style", "solid");
+    await expect(box).toHaveCSS("outline-width", "3px");
+    await expect(rows.nth(199)).not.toBeInViewport();
+
+    await page.keyboard.press("End");
+
+    await expect.poll(async () => (await measureBox(box)).below).toBeLessThanOrEqual(1);
+    await expect(rows.nth(199)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const { scrolled } = await measureBox(box);
+    // Two reads, so the first of them has been shown when the second is answered.
+    await page.waitForResponse("**/api/history");
+    await page.waitForResponse("**/api/history");
+    expect((await measureBox(box)).scrolled).toBe(scrolled);
 });
 
 test("the page has three columns on a laptop and one on a phone", async ({ page }) => {
@@ -179,13 +269,13 @@ test("the page has three columns on a laptop and one on a phone", async ({ page 
     const board = page.locator(".board");
     await expect(page.getByRole("region", { name: "History" }).getByRole("listitem").first()).toBeVisible();
 
-    await expect(board).toHaveCSS("grid-template-columns", /^360px [\d.]+px 300px$/);
+    await expect(board).toHaveCSS("grid-template-columns", /^360px [\d.]+px 340px$/);
     const sections = board.locator("> :nth-child(3)").getByRole("heading", { level: 2 });
     await expect(sections).toHaveText([/^Reconciliation/, /^Mock operator/]);
     const [reconciliation, operator] = await board
         .locator("> :nth-child(3) > section")
         .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect));
-    expect(reconciliation!.width).toBe(300);
+    expect(reconciliation!.width).toBe(340);
     expect(operator!.top).toBeGreaterThanOrEqual(reconciliation!.bottom);
     expect(await sideways(page)).toBe(0);
 
