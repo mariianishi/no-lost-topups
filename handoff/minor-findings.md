@@ -120,3 +120,12 @@ From T33:
 - At 1366 x 768 the run list is cut in the padding of the 6th line, so five whole lines can look like the complete list.
 - Clicking by element name on the page fails with `STALE_REF`, because the page re-reads every 2 s.
   Write future hand checks with keys, or with a new snapshot just before the click.
+
+From T17:
+- `lockBuyerRow` in `orders.db.test.ts` and a test in `history.db.test.ts` still write out by hand what `holdLock` now does.
+- `reconciliation.db.test.ts`, `job.db.test.ts` and `topups.db.test.ts` each build their own fake operator beside `test-support/fake-operator.ts`.
+- The comment in `headline-race.db.test.ts` says the owner only empties the tables and holds the row, but it also reads the waiting sessions.
+- The `afterEach` of `headline-race.db.test.ts` awaits the requests, so a rejected one would skip the rest of the cleanup.
+
+From T18:
+- `topups.db.test.ts`, `orders.db.test.ts` and `history.db.test.ts` have their own `post` and `get` helpers, which `test-support/store-requests.ts` could replace.

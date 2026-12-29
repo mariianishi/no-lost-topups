@@ -21,20 +21,18 @@ The user needs it to say which export file belongs to which agent.
 
 ## Last Session
 
-2026-12-29 12:56
+2026-12-29 13:56
 
 ## Done
 
-- The `reconciliation` category is merged into `main` by pull request 4.
-- The `web` category is complete and merged into `main` by pull request 5.
-  The main chat merged it because the user asked for it: https://github.com/mariianishi/no-lost-topups/pull/5
-  The rule that the user merges still holds.
-  - `37adaf1`: the standing approval of the evaluator for `pnpm run db:reset`.
-  - `4331f5d`: T30 and T32, the shop page and `GET /catalog`.
-  - `da63b5f`: T31 and T33, the Reconciliation and Mock operator sections.
-  - `ad37992`: the category summary, `docs/summaries/web.md`.
-- T30 and T31 are `failed` and fixed by T32 and T33, which are `done`.
-- On `ad37992` these passed: build, typecheck, lint, format check, 882 tests, 41 end-to-end tests, the task list check, the Markdown length check and the debug-code grep.
+- The `web` category is merged into `main` by pull request 5.
+- The `integration` category is complete and pushed on `feat/integration`, and not merged.
+  No pull request is open for it.
+  - `bde736b`: T17, the headline race check and the three other race checks.
+  - `61cca6b`: T18, the check that two buyers stay separate.
+  - `3722c29`: the category summary, `docs/summaries/integration.md`.
+- No `bug` task was added, and no product code changed.
+- On `3722c29` these passed: build, typecheck, lint, format check, 890 tests, 41 end-to-end tests, the task list check, the Markdown length check and the debug-code grep.
   `./init.sh` ended with `Ready`.
 
 ## In Progress
@@ -44,7 +42,7 @@ No task is `active` or `in_review`.
 The stack was left running with the periodic reconciliation on, and the demo data was reset.
 It adds an empty run every 30 s.
 
-The temporary files of this session are deleted, with the user's approval.
+No temporary file of this session is left.
 
 Left outside the repository by an earlier session, for the user to delete, and not checked again:
 - scratch folders and files in `/private/tmp/claude-501/s/863658124525/scratchpad/`, some with a `.env` of placeholder values
@@ -52,9 +50,12 @@ Left outside the repository by an earlier session, for the user to delete, and n
 
 ## Next Steps
 
-1. By "Deadline order", the next tasks are T17, T19 and T21, then the optional T20 and T18.
-   T17 goes on `feat/integration`, created from `main`.
-2. Read "From T31" and "From T33" in [minor-findings.md](minor-findings.md) before T19 and T21 are detailed.
+1. The user merges `feat/integration` into `main`.
+2. By "Deadline order", the next tasks are T19 and T21, then the optional T20.
+   T19 goes on `feat/load`, created from `main` after the merge.
+3. Read "From T31" and "From T33" in [minor-findings.md](minor-findings.md) before T19 and T21 are detailed.
+4. T21 writes the README, and shows `pnpm test headline-race` as the one command of the headline check.
+   It says that a broken safeguard shows as a failed test and not as a count above 0, see `docs/summaries/T17.md`.
 
 ## Minor Findings
 
@@ -70,22 +71,20 @@ No blockers.
 No deadline date is written in the docs.
 
 Decided by the user in this session:
-- The evaluator may run `pnpm run db:reset` on the demo database without asking, as a standing approval.
-- The web choices of T30 to T33 are recorded in `docs/decisions/product.md` and `docs/decisions/api.md`.
-- For the `web` loop only: `pnpm run db:reset` after end-to-end runs, pushing `feat/web` after each passed task and summary, and clicking in the local demo page with the element name written without `@`.
+- The choices of T17 and T18 are recorded in `docs/decisions/testing-and-delivery.md`.
+- T18, optional by "Deadline order", was built now, before T19 and T21.
+- For the `integration` loop only: pushing `feat/integration` after each passed task and summary, and `pnpm run db:reset` after the main chat's own end-to-end runs.
 
-Two `bug` tasks were added in this run, T32 and T33.
-T33 was needed because the main chat recorded the run list cap in `docs/decisions/` while T31 was being evaluated, before any code had it.
-
-The `pnpm test` failures of T30 never reproduced, and no time limit was changed, see `docs/summaries/T32.md`.
+The `pnpm test` failures of T30 did not show in this session's full runs.
 
 To know:
-- Agents ran commands outside the allow list without asking.
-  The T31 generator used `chrome-devtools-axi eval`, `sleep`, `date`, `tr` and shell loops.
-  The stopped T32 generator left a Python script, so it probably ran `python`.
-  The main chat used `sed -n` to read files.
-- The T33 evaluator ran `chrome-devtools-axi stop`, on a browser session that may have been running before it.
-- The user stopped one T32 generator, and had one T32 evaluator stopped.
+- Commands outside the allow list ran without asking.
+  The T17 generator used `sed -n`, `tee`, and `rm` on its own scratch files.
+  The main chat used `sed` for a doc line and a handoff line.
+- `jq` puts each array item of `task-list.json` on its own line, so edit that file with the Edit tool.
+  The main chat did it once and put the lines back before any commit.
+- A Bash command that only mentions the env file in a text it writes can be refused by the deny rules.
+  Write such text with the Write or Edit tool.
 - `./init.sh` recreates `api`, `operator` and `web` on every run, which disturbs anyone else using the stack.
 
 Still valid from earlier sessions: see [standing-decisions.md](standing-decisions.md).

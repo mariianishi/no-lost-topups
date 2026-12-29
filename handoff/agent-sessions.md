@@ -96,3 +96,12 @@ The `web` session:
 - T33, planner (detail mode): `a69d73551e2061681`
 - T33, generator: `af137c2eb8fba9a1d`
 - T33, evaluator (also T31): `a2fda9e386aee48e3`
+
+The `integration` loop, in the same main chat as the `web` session:
+
+- T17, planner (detail mode): `a3b481da73992e9eb`
+- T17, generator: `aef9c314e9ef6549e`
+- T17, evaluator: `a9d1d31f4d3202791`
+- T18, planner (detail mode): `a8b292d2fb7259832`
+- T18, generator: `a6873a514466976fd`
+- T18, evaluator: `acb2e00aacf4a0859`
