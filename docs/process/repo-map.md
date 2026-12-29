@@ -10,6 +10,7 @@ Part of [AGENTS.md](../../AGENTS.md), which imports this file.
 - `docs/product.md`: what the product does, statuses, constraints, scope.
 - `docs/architecture.md`: parts, stack, repository layout, flows, data model, invariants, load guardrails.
 - `docs/testing.md`: the tests that the design calls for.
+- `docs/load-results.md`: the measured load numbers that the README links.
 - `docs/decisions/README.md`: index of decisions, one file per category.
   Read only the category you need.
 - `docs/design/README.md`: UI design reference and its differences from product.md.
